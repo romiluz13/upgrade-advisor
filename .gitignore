@@ -1,0 +1,3 @@
+# Upgrade Advisor run scratch (per-project, generated)
+.upgrade-advisor/run-*/
+.upgrade-advisor/run-*/candidates.jsonl
