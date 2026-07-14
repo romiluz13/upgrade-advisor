@@ -1,0 +1,9 @@
+{
+  "name": "upgrade-advisor",
+  "version": "0.1.0",
+  "description": "Cross-harness agent skill that surfaces new changelog entries for a project's tech stack and recommends upgrades.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test 'test/**/*.test.mjs'"
+  }
+}
