@@ -18,13 +18,13 @@ test("e2e: collect → report produces an empty weekly report with no error", as
 		const runDir = execFileSync("node", [script("collect.mjs"), project], {
 			encoding: "utf8",
 		}).trim();
-		const candidatesPath = join(runDir, "candidates.jsonl");
+		// Phase 2: agent judges candidates → judged-entries.json. Empty run → [] → "no new updates".
+		const judgedPath = join(runDir, "judged-entries.json");
+		await writeFile(judgedPath, "[]");
 		const reportPath = execFileSync(
 			"node",
-			[script("report.mjs"), project, candidatesPath],
-			{
-				encoding: "utf8",
-			},
+			[script("report.mjs"), project, judgedPath, join(runDir, "errors.json")],
+			{ encoding: "utf8" },
 		).trim();
 
 		assert.match(reportPath, /\.upgrade-advisor\/reports\/\d{4}-W\d{2}\.md$/);
