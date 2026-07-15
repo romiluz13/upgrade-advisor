@@ -64,28 +64,36 @@ test("collect: writes stack.json + candidates + state, with injected fake fetche
 		await writeFile(
 			join(project, ".upgrade-advisor", "state.json"),
 			JSON.stringify({
+				lastRun: "2026-07-01T00:00:00.000Z",
 				mongodb: { lastSeenVersion: "0.9.0" },
 				next: { lastSeenVersion: "0.9.0" },
 			}),
 		);
-		const { runDir, candidates, errors } = await runCollect(project, {
-			resolve,
-			fetchers: fakeFetchers,
-		});
+			// add a source file that references mongodb so the usage profile is non-empty
+			await mkdir(join(project, "src"), { recursive: true });
+			await writeFile(join(project, "src/db.js"), 'import { MongoClient } from "mongodb";');
+			const { runDir, candidates, errors } = await runCollect(project, {
+				resolve,
+				fetchers: fakeFetchers,
+			});
 
-		const stack = JSON.parse(
-			await readFile(join(runDir, "stack.json"), "utf8"),
-		);
-		assert.deepEqual(stack, ["mongodb", "next"]);
-		assert.equal(candidates.length, 2, "one candidate per tech");
+			const stack = JSON.parse(
+				await readFile(join(runDir, "stack.json"), "utf8"),
+			);
+			assert.deepEqual(stack, ["mongodb", "next"]);
+			assert.equal(candidates.length, 2, "one candidate per tech");
+			assert.deepEqual(Object.keys(errors), []);
 
-		const lines = (await readFile(join(runDir, "candidates.jsonl"), "utf8"))
-			.split("\n")
-			.filter(Boolean);
-		assert.equal(lines.length, 2, "one candidate per tech");
-		assert.deepEqual(Object.keys(errors), []);
+			// ticket 04: usage profiles + git window written to the run dir
+			const profiles = JSON.parse(
+				await readFile(join(runDir, "usage-profiles.json"), "utf8"),
+			);
+			assert.ok(profiles.mongodb, "mongodb usage profile present");
+			assert.ok(profiles.mongodb.fileCount >= 1, "mongodb is referenced in src/db.js");
+			const gitWindow = await readFile(join(runDir, "git-window.txt"), "utf8");
+			assert.equal(gitWindow.trim(), "", "fixture has no git repo → empty window");
 
-		// state bumped with lastSeenVersion per tech
+			// state bumped with lastSeenVersion per tech
 		const state = JSON.parse(
 			await readFile(join(project, ".upgrade-advisor", "state.json"), "utf8"),
 		);

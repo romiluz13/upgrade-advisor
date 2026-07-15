@@ -20,51 +20,55 @@
 // A candidate: { tech, version, date, notes, url }.
 
 export async function collectChangelog(stack, state, { resolve, fetchers }) {
-  const candidates = [];
-  const stateUpdates = {};
-  const errors = {};
+	const candidates = [];
+	const stateUpdates = {};
+	const errors = {};
 
-  for (const tech of stack) {
-    const sinceVersion = state[tech]?.lastSeenVersion ?? null;
-    let descriptors;
-    try {
-      const r = await resolve(tech);
-      descriptors = r == null ? [] : Array.isArray(r) ? r : [r];
-    } catch {
-      errors[tech] = "no changelog source";
-      continue;
-    }
-    if (descriptors.length === 0) {
-      errors[tech] = "no changelog source";
-      continue;
-    }
-    let collected = false;
-    let lastError = null;
-    for (const descriptor of descriptors) {
-      const fetcher = fetchers[descriptor.type];
-      if (!fetcher) {
-        lastError = "no changelog source";
-        continue;
-      }
-      try {
-        const { entries, latestVersion } = await fetcher.fetch(tech, descriptor, sinceVersion);
-        if (sinceVersion == null) {
-          // first run: seed the baseline — record latestVersion, surface no candidates
-          if (latestVersion) stateUpdates[tech] = latestVersion;
-          collected = true;
-          break;
-        }
-        // delta run: the fetcher already filtered to entries newer than since
-        for (const e of entries) candidates.push({ ...e, tech });
-        if (latestVersion) stateUpdates[tech] = latestVersion;
-        collected = true;
-        break;
-      } catch {
-        lastError = "source fetch failed";
-        // try next descriptor in the fallback chain
-      }
-    }
-    if (!collected) errors[tech] = lastError ?? "no changelog source";
-  }
-  return { candidates, stateUpdates, errors };
+	for (const tech of stack) {
+		const sinceVersion = state[tech]?.lastSeenVersion ?? null;
+		let descriptors;
+		try {
+			const r = await resolve(tech);
+			descriptors = r == null ? [] : Array.isArray(r) ? r : [r];
+		} catch {
+			errors[tech] = "no changelog source";
+			continue;
+		}
+		if (descriptors.length === 0) {
+			errors[tech] = "no changelog source";
+			continue;
+		}
+		let collected = false;
+		let lastError = null;
+		for (const descriptor of descriptors) {
+			const fetcher = fetchers[descriptor.type];
+			if (!fetcher) {
+				lastError = "no changelog source";
+				continue;
+			}
+			try {
+				const { entries, latestVersion } = await fetcher.fetch(
+					tech,
+					descriptor,
+					sinceVersion,
+				);
+				if (sinceVersion == null) {
+					// first run: seed the baseline — record latestVersion, surface no candidates
+					if (latestVersion) stateUpdates[tech] = latestVersion;
+					collected = true;
+					break;
+				}
+				// delta run: the fetcher already filtered to entries newer than since
+				for (const e of entries) candidates.push({ ...e, tech });
+				if (latestVersion) stateUpdates[tech] = latestVersion;
+				collected = true;
+				break;
+			} catch {
+				lastError = "source fetch failed";
+				// try next descriptor in the fallback chain
+			}
+		}
+		if (!collected) errors[tech] = lastError ?? "no changelog source";
+	}
+	return { candidates, stateUpdates, errors };
 }

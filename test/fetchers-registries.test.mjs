@@ -90,7 +90,11 @@ test("npm-registry: since filter — only versions published after the since ver
 			"1.2.0": "2026-07-01T00:00:00Z",
 		},
 	});
-	const { entries } = await fetchNpmRegistry("pkg", { type: "npm-registry", name: "pkg" }, "1.1.0");
+	const { entries } = await fetchNpmRegistry(
+		"pkg",
+		{ type: "npm-registry", name: "pkg" },
+		"1.1.0",
+	);
 	assert.equal(entries.length, 1);
 	assert.equal(entries[0].version, "1.2.0");
 });
@@ -104,7 +108,11 @@ test("pypi-registry: since filter — only versions uploaded after the since ver
 			"4.6.0": [{ upload_time: "2026-07-01T00:00:00Z" }],
 		},
 	});
-	const { entries } = await fetchPypiRegistry("pkg", { type: "pypi-registry", name: "pkg" }, "4.5.0");
+	const { entries } = await fetchPypiRegistry(
+		"pkg",
+		{ type: "pypi-registry", name: "pkg" },
+		"4.5.0",
+	);
 	assert.equal(entries.length, 1);
 	assert.equal(entries[0].version, "4.6.0");
 });

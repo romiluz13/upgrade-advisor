@@ -37,7 +37,7 @@ RUN_DIR="$(node "$SKILL_DIR/scripts/collect.mjs" "$PROJECT")"
 #   6. Commit state.json + the new report; open a GitHub Issue per high-relevance item (if GitHub + gh authed).
 ```
 
-> Tickets 02–03 are wired: `collect.mjs` derives the tech stack (manifests + overrides) and fetches new changelog entries (GitHub Releases / npm / PyPI, curated source map + fallback chain). Tickets 04–06 wire usage profiling, git window, relevance judgment, and issue opening. Until then candidates are real but the report renders them as a raw list — the spine runs end-to-end today.
+> Tickets 02–04 are wired: `collect.mjs` derives the tech stack, fetches new changelog entries, and now also writes per-tech usage profiles + the git window since lastRun to the run dir. Tickets 05–06 wire the relevance judgment + report rendering and the issue-opening/state-commit tail. Until then candidates are real but the report renders them as a raw list — the spine runs end-to-end today.
 
 ## Output laws (cite-or-die)
 
