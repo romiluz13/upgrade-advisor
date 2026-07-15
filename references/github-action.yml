@@ -1,0 +1,63 @@
+# Upgrade Advisor — reusable weekly scheduled workflow.
+#
+# Copy this file into your project's .github/workflows/ and set the
+# MODEL_API_KEY repo secret (an API key for the model your agent uses).
+# Adjust AGENT_CMD to the harness you run (pi / claude / codex).
+#
+# Runs weekly (Monday 09:00 UTC by default) + on manual dispatch.
+# The agent runs the /skill:upgrade-advisor skill, which:
+#   collect.mjs → judge → report.mjs → open-issues.mjs → bumpLastRun → commit
+# The report + bumped state are committed back to the repo.
+#
+# For the GitHub Issue-opening step to work, the workflow's GITHUB_TOKEN
+# needs `issues: write` permission (granted below) and `gh` must be authed
+# (the default GITHUB_TOKEN is auto-authed to `gh` in Actions).
+
+name: Upgrade Advisor
+
+on:
+  schedule:
+    # Every Monday 09:00 UTC
+    - cron: "0 9 * * 1"
+  workflow_dispatch: # manual run from the Actions tab
+
+permissions:
+  contents: write # commit the report + state
+  issues: write # open issues for high-relevance upgrades
+
+env:
+  # Which agent CLI to invoke. Override per project. Options:
+  #   pi -p "/skill:upgrade-advisor ."
+  #   claude -p "/skill:upgrade-advisor ." --dangerously-skip-permissions
+  #   codex exec --full-auto "/skill:upgrade-advisor ."
+  AGENT_CMD: 'pi -p "/skill:upgrade-advisor ."'
+  MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+
+jobs:
+  advise:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install agent CLI
+        run: |
+          # Install the agent CLI you chose in AGENT_CMD. Example for pi:
+          npm install -g @earendil-works/pi-coding-agent
+          # For claude:  npm install -g @anthropic-ai/claude-code
+          # For codex:   npm install -g @openai/codex
+
+      - name: Run Upgrade Advisor
+        run: ${{ env.AGENT_CMD }}
+
+      - name: Commit report + state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .upgrade-advisor/state.json \
+                  .upgrade-advisor/reports/ \
+                  2>/dev/null || true
+          msg="chore(upgrade-advisor): weekly report $(date -u +%Y-W%V)"
+          git commit -m "$msg" \
+            || echo "nothing to commit"
+          git push
