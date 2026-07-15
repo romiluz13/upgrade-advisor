@@ -1,11 +1,23 @@
 // github-releases fetcher: GET GitHub Releases API → entries newer than `since`.
 // https://api.github.com/repos/{owner}/{repo}/releases
-// The API returns releases newest-first; we collect until we reach the
-// last-seen tag (exclusive) — those are the new releases since the last run.
-// latestVersion = the newest release tag. Throws on non-2xx (orchestrator →
-// "source fetch failed"). Notes truncated; full body at the url.
+//
+// The API returns releases newest-first. We collect STABLE releases until we
+// reach the last-seen tag (exclusive). Prereleases (canary/dev/rc/alpha/beta)
+// are filtered OUT of candidates — they're noise for upgrade advisories and a
+// canary `lastSeenVersion` would otherwise suppress real stable releases
+// (learned from real-world testing: next.js with a canary lastSeenVersion
+// produced 0 stable candidates).
+//
+// Resilience: if `since` is a prerelease or isn't found in the release list,
+// we still collect stable releases (up to MAX_ENTRIES) rather than dumping
+// the entire history or returning nothing.
+//
+// latestVersion = the newest release tag (stable or prerelease, matches what
+// the user would see as "latest"). Throws on non-2xx.
 
 const NOTES_LIMIT = 2000;
+const PRERELEASE = /-(dev|experimental|canary|rc|alpha|beta|pre|snapshot|nightly)\b/i;
+const MAX_ENTRIES = 100;
 
 export async function fetchGithubReleases(_tech, descriptor, since) {
 	const { repo } = descriptor;
@@ -26,8 +38,12 @@ export async function fetchGithubReleases(_tech, descriptor, since) {
 	}
 	const releases = await res.json();
 	const published = releases.filter((r) => r.tag_name && !r.draft);
+
+	// Filter to stable releases for candidates (prereleases are noise).
+	const stable = published.filter((r) => !r.prerelease && !PRERELEASE.test(r.tag_name));
+
 	const entries = [];
-	for (const r of published) {
+	for (const r of stable) {
 		if (since && r.tag_name === since) break;
 		entries.push({
 			version: r.tag_name,
@@ -35,7 +51,12 @@ export async function fetchGithubReleases(_tech, descriptor, since) {
 			notes: (r.body || "").slice(0, NOTES_LIMIT),
 			url: r.html_url,
 		});
+		if (entries.length >= MAX_ENTRIES) break;
 	}
+	// If `since` was a prerelease (not in the stable list), we never hit the
+	// break — that's fine: we collect all stable releases (capped). If `since`
+	// was a stable tag not in this page (older than 100 releases), same thing.
+
 	const latestVersion = published.length > 0 ? published[0].tag_name : null;
 	return { entries, latestVersion };
 }

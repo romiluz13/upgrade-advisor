@@ -84,7 +84,11 @@ test("usageProfile: skips lockfiles + build artifacts (package-lock, tsbuildinfo
 	});
 	try {
 		const profile = await usageProfile(dir, "mongodb");
-		assert.equal(profile.fileCount, 1, "only src/app.js — lockfiles + build artifacts skipped");
+		assert.equal(
+			profile.fileCount,
+			1,
+			"only src/app.js — lockfiles + build artifacts skipped",
+		);
 		assert.ok(profile.files[0].path.endsWith("src/app.js"));
 	} finally {
 		await rm(dir, { recursive: true, force: true });

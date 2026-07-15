@@ -44,8 +44,14 @@ const SKIP_EXTS = new Set([
 // lockfiles + build artifacts that match tech names by accident (e.g.
 // "mongodb" appears in package-lock.json) — never useful usage signal.
 const SKIP_FILES = new Set([
-	"package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml",
-	"tsconfig.tsbuildinfo", "composer.lock", "Gemfile.lock", "poetry.lock",
+	"package-lock.json",
+	"npm-shrinkwrap.json",
+	"yarn.lock",
+	"pnpm-lock.yaml",
+	"tsconfig.tsbuildinfo",
+	"composer.lock",
+	"Gemfile.lock",
+	"poetry.lock",
 	"go.sum",
 ]);
 const MAX_FILE_BYTES = 256 * 1024; // skip files larger than 256KB

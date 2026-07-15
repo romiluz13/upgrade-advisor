@@ -92,3 +92,32 @@ test("github-releases: since filter — stops at the last-seen tag (exclusive)",
 	assert.equal(entries[0].version, "v8.2");
 	assert.equal(latestVersion, "v8.2");
 });
+
+test("github-releases: filters out prereleases (canary/dev/rc) from candidates", async () => {
+	mockFetch([
+		{ tag_name: "v8.2-canary.5", published_at: "2026-07-02T00:00:00Z", body: "c", html_url: "uc", prerelease: true },
+		{ tag_name: "v8.2", published_at: "2026-07-01T00:00:00Z", body: "b", html_url: "u2" },
+		{ tag_name: "v8.1", published_at: "2026-06-01T00:00:00Z", body: "a", html_url: "u1" },
+	]);
+	const { entries, latestVersion } = await fetchGithubReleases("r", desc("o/r"), null);
+	const versions = entries.map((e) => e.version);
+	assert.ok(!versions.includes("v8.2-canary.5"), "canary excluded from candidates");
+	assert.ok(versions.includes("v8.2"), "stable included");
+	assert.equal(latestVersion, "v8.2-canary.5", "latestVersion still tracks newest tag");
+});
+
+test("github-releases: canary lastSeenVersion does not suppress stable releases", async () => {
+	// regression: next.js with lastSeenVersion v16.3.0-canary.86 produced 0
+	// stable candidates. The canary tag is newer than stables → position-based
+	// filter found "nothing newer." Now: prereleases are filtered, so stable
+	// releases still surface even when since is a canary tag.
+	mockFetch([
+		{ tag_name: "v16.3.0-canary.86", published_at: "2026-07-03T00:00:00Z", body: "c", html_url: "uc", prerelease: true },
+		{ tag_name: "v16.2.0", published_at: "2026-07-02T00:00:00Z", body: "stable2", html_url: "us2" },
+		{ tag_name: "v16.1.0", published_at: "2026-06-01T00:00:00Z", body: "stable1", html_url: "us1" },
+	]);
+	const { entries } = await fetchGithubReleases("r", desc("o/r"), "v16.3.0-canary.86");
+	// canary since not in stable list → we collect all stable releases
+	assert.ok(entries.find((e) => e.version === "v16.2.0"), "stable 16.2.0 surfaces");
+	assert.ok(entries.find((e) => e.version === "v16.1.0"), "stable 16.1.0 surfaces");
+});
