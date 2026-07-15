@@ -121,8 +121,12 @@ test("npm-registry: filters out dev/canary/rc prerelease builds (noise)", async 
 	mockJson({
 		"dist-tags": { latest: "1.2.0" },
 		versions: {
-			"1.0.0": {}, "1.1.0": {}, "1.2.0": {},
-			"1.3.0-dev.1": {}, "1.3.0-canary.5": {}, "1.3.0-rc.0": {},
+			"1.0.0": {},
+			"1.1.0": {},
+			"1.2.0": {},
+			"1.3.0-dev.1": {},
+			"1.3.0-canary.5": {},
+			"1.3.0-rc.0": {},
 		},
 		time: {
 			"1.0.0": "2026-01-01T00:00:00Z",
@@ -133,9 +137,17 @@ test("npm-registry: filters out dev/canary/rc prerelease builds (noise)", async 
 			"1.3.0-rc.0": "2026-07-14T00:00:00Z",
 		},
 	});
-	const { entries } = await fetchNpmRegistry("pkg", { type: "npm-registry", name: "pkg" }, null);
+	const { entries } = await fetchNpmRegistry(
+		"pkg",
+		{ type: "npm-registry", name: "pkg" },
+		null,
+	);
 	const versions = entries.map((e) => e.version);
-	assert.deepEqual(versions, ["1.2.0", "1.1.0", "1.0.0"], "only stable, no dev/canary/rc");
+	assert.deepEqual(
+		versions,
+		["1.2.0", "1.1.0", "1.0.0"],
+		"only stable, no dev/canary/rc",
+	);
 });
 
 test("npm-registry: since version not in registry → falls back to recent stable, not entire history", async () => {
@@ -148,9 +160,19 @@ test("npm-registry: since version not in registry → falls back to recent stabl
 		versions: { "5.0.0": {}, "7.0.2": {}, "7.1.0-dev": {} },
 		time: { "5.0.0": old, "7.0.2": now, "7.1.0-dev": now },
 	});
-	const { entries } = await fetchNpmRegistry("pkg", { type: "npm-registry", name: "pkg" }, "7.0.0");
+	const { entries } = await fetchNpmRegistry(
+		"pkg",
+		{ type: "npm-registry", name: "pkg" },
+		"7.0.0",
+	);
 	// 7.0.0 not in time map → fallback to recent (last 30 days) stable only
-	assert.ok(!entries.find((e) => e.version === "5.0.0"), "old version excluded");
+	assert.ok(
+		!entries.find((e) => e.version === "5.0.0"),
+		"old version excluded",
+	);
 	assert.ok(!entries.find((e) => e.version === "7.1.0-dev"), "dev excluded");
-	assert.ok(entries.find((e) => e.version === "7.0.2"), "recent stable included");
+	assert.ok(
+		entries.find((e) => e.version === "7.0.2"),
+		"recent stable included",
+	);
 });

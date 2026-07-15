@@ -14,7 +14,8 @@
 // The registry carries no per-version changelog text, so notes are empty and
 // the url points to the npm package page. Throws on non-2xx.
 
-const PRERELEASE = /-(dev|experimental|canary|rc|alpha|beta|pre|snapshot|nightly)\b/i;
+const PRERELEASE =
+	/-(dev|experimental|canary|rc|alpha|beta|pre|snapshot|nightly)\b/i;
 const MAX_ENTRIES = 100;
 const RECENT_DAYS = 30;
 const ONE_DAY_MS = 86400000;
@@ -45,7 +46,9 @@ export async function fetchNpmRegistry(_tech, descriptor, since) {
 		// `since` version not in the registry (e.g. pre-seeded 7.0.0 for a pkg
 		// that doesn't have it). Fall back to last RECENT_DAYS of stable releases
 		// instead of dumping the entire history.
-		const cutoff = new Date(Date.now() - RECENT_DAYS * ONE_DAY_MS).toISOString();
+		const cutoff = new Date(
+			Date.now() - RECENT_DAYS * ONE_DAY_MS,
+		).toISOString();
 		entries = entries.filter((e) => (times[e.version] || "") >= cutoff);
 	}
 	// (since == null → first run: orchestrator seeds, entries ignored anyway)

@@ -66,8 +66,9 @@ function renderSections({ high, medium, low, skipped }, errorEntries) {
 	if (skipped.length > 0 || errorEntries.length > 0) {
 		lines.push("## ⚠ Skipped / not relevant", "");
 		for (const e of skipped) {
+			const reason = e.why || "skipped, not relevant to your usage";
 			lines.push(
-				`- **${e.tech}** ${e.version} (${e.date}) — skipped, not relevant to your usage. [source](${e.url})`,
+				`- **${e.tech}** ${e.version} (${e.date}) — ${reason} [source](${e.url})`,
 			);
 		}
 		for (const [tech, err] of errorEntries) {

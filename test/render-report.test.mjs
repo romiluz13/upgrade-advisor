@@ -140,6 +140,21 @@ test("renderReport: skipped entries + per-tech errors appear under a ⚠ section
 	}
 });
 
+test("renderReport: skipped entry with a why keeps it (not hardcoded fallback)", async () => {
+	const withWhy = [
+		{ tech: "react", version: "19.2.7", date: "2026-06-01", notes: "", url: "u", tier: "skipped", why: "already installed at 19.2.7 per package-lock", upgradePlan: null },
+	];
+	const dir = await mkdtemp(join(tmpdir(), "ua-report-"));
+	try {
+		const path = await renderReport(dir, withWhy, {});
+		const body = await readFile(path, "utf8");
+		assert.match(body, /already installed at 19\.2\.7 per package-lock/);
+		assert.ok(!/not relevant to your usage/.test(body), "hardcoded fallback not used when why is present");
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
 test("renderReport: empty judged + no errors → 'no new updates' report", async () => {
 	const dir = await mkdtemp(join(tmpdir(), "ua-report-"));
 	try {

@@ -16,7 +16,8 @@
 // the user would see as "latest"). Throws on non-2xx.
 
 const NOTES_LIMIT = 2000;
-const PRERELEASE = /-(dev|experimental|canary|rc|alpha|beta|pre|snapshot|nightly)\b/i;
+const PRERELEASE =
+	/-(dev|experimental|canary|rc|alpha|beta|pre|snapshot|nightly)\b/i;
 const MAX_ENTRIES = 100;
 
 export async function fetchGithubReleases(_tech, descriptor, since) {
@@ -40,7 +41,9 @@ export async function fetchGithubReleases(_tech, descriptor, since) {
 	const published = releases.filter((r) => r.tag_name && !r.draft);
 
 	// Filter to stable releases for candidates (prereleases are noise).
-	const stable = published.filter((r) => !r.prerelease && !PRERELEASE.test(r.tag_name));
+	const stable = published.filter(
+		(r) => !r.prerelease && !PRERELEASE.test(r.tag_name),
+	);
 
 	const entries = [];
 	for (const r of stable) {
