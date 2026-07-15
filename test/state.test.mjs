@@ -51,7 +51,11 @@ test("bumpLastRun: sets state.lastRun to the given timestamp, preserves tech ent
 		await bumpLastRun(dir, "2026-07-15T00:00:00.000Z");
 		const state = await loadState(dir);
 		assert.equal(state.lastRun, "2026-07-15T00:00:00.000Z");
-		assert.equal(state.mongodb.lastSeenVersion, "7.5.0", "tech entries preserved");
+		assert.equal(
+			state.mongodb.lastSeenVersion,
+			"7.5.0",
+			"tech entries preserved",
+		);
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}

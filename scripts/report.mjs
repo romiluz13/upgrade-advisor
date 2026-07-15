@@ -18,24 +18,28 @@ const projectPath = process.argv[2];
 const judgedPath = process.argv[3];
 const errorsPath = process.argv[4];
 if (!projectPath || !judgedPath) {
-  console.error("Usage: node scripts/report.mjs <project-path> <judged-entries.json> [errors.json]");
-  process.exit(2);
+	console.error(
+		"Usage: node scripts/report.mjs <project-path> <judged-entries.json> [errors.json]",
+	);
+	process.exit(2);
 }
 
 let judged;
 try {
-  judged = JSON.parse(await readFile(judgedPath, "utf8"));
+	judged = JSON.parse(await readFile(judgedPath, "utf8"));
 } catch (e) {
-  console.error(`Could not read judged entries from ${judgedPath}: ${e.message}`);
-  judged = [];
+	console.error(
+		`Could not read judged entries from ${judgedPath}: ${e.message}`,
+	);
+	judged = [];
 }
 let errors = {};
 if (errorsPath) {
-  try {
-    errors = JSON.parse(await readFile(errorsPath, "utf8"));
-  } catch {
-    errors = {};
-  }
+	try {
+		errors = JSON.parse(await readFile(errorsPath, "utf8"));
+	} catch {
+		errors = {};
+	}
 }
 
 const reportPath = await renderReport(projectPath, judged, errors);
