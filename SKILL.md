@@ -37,7 +37,7 @@ RUN_DIR="$(node "$SKILL_DIR/scripts/collect.mjs" "$PROJECT")"
 #   6. Commit state.json + the new report; open a GitHub Issue per high-relevance item (if GitHub + gh authed).
 ```
 
-> Tickets 02–06 wire the real stack derivation, changelog fetching, usage profiling, git window, relevance judgment, and issue opening. Until then the scripts run as stubs producing an empty report — the spine is runnable end-to-end today.
+> Ticket 02 is wired: `collect.mjs` now derives the tech stack (manifests + overrides) and writes `stack.json`. Tickets 03–06 wire changelog fetching, usage profiling, git window, relevance judgment, and issue opening. Until then candidates stay empty and the report renders "no new updates" — the spine is runnable end-to-end today.
 
 ## Output laws (cite-or-die)
 
@@ -65,6 +65,7 @@ upgrade-advisor/
 ```
 
 Per-project (generated, mostly committed):
+
 ```
 <project>/.upgrade-advisor/
 ├── state.json               # { tech: { lastSeenVersion, lastRun }, lastRun }  — committed

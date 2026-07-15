@@ -2,7 +2,7 @@
 // against a fixture project produces the empty report with no error.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, readFile } from "node:fs/promises";
+import { mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -30,6 +30,23 @@ test("e2e: collect → report produces an empty weekly report with no error", as
 		const body = await readFile(reportPath, "utf8");
 		assert.match(body, /^# Upgrade Advisor — \d{4}-W\d{2}/m);
 		assert.ok(body.toLowerCase().includes("no new updates"));
+	} finally {
+		await rm(project, { recursive: true, force: true });
+	}
+});
+
+test("collect: writes stack.json with the resolved tech stack into the run dir", async () => {
+	const project = await mkdtemp(join(tmpdir(), "ua-collect-stack-"));
+	try {
+		await writeFile(
+			join(project, "package.json"),
+			JSON.stringify({ name: "demo", dependencies: { mongodb: "^6.0", next: "^15.0" } }),
+		);
+		const runDir = execFileSync("node", [script("collect.mjs"), project], {
+			encoding: "utf8",
+		}).trim();
+		const stack = JSON.parse(await readFile(join(runDir, "stack.json"), "utf8"));
+		assert.deepEqual(stack, ["mongodb", "next"]);
 	} finally {
 		await rm(project, { recursive: true, force: true });
 	}
