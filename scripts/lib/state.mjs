@@ -20,3 +20,12 @@ export async function saveState(projectPath, state) {
 	await mkdir(join(projectPath, ".upgrade-advisor"), { recursive: true });
 	await writeFile(statePath(projectPath), JSON.stringify(state, null, 2));
 }
+
+// bumpLastRun(projectPath, timestamp) → sets state.lastRun, preserves tech entries.
+// Called only after a successful Phase 2 commit (idempotency: lastRun marks the
+// boundary for the next run's git-diff window).
+export async function bumpLastRun(projectPath, timestamp) {
+	const state = await loadState(projectPath);
+	state.lastRun = timestamp;
+	await saveState(projectPath, state);
+}

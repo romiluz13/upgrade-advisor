@@ -45,10 +45,20 @@ RUN_DIR="$(node "$SKILL_DIR/scripts/collect.mjs" "$PROJECT")"
 #      versions, dates, or why-reasons (Output Law 1 + 2).
 #   5. Render + write the report:
 #        node "$SKILL_DIR/scripts/report.mjs" "$PROJECT" "$RUN_DIR/judged-entries.json" "$RUN_DIR/errors.json"
-#   6. Commit state.json + the new report; open a GitHub Issue per high-relevance item (if GitHub + gh authed).
+#   6. Commit + track (ticket 06):
+#        a. Open one GitHub Issue per high-relevance entry:
+#             node "$SKILL_DIR/scripts/open-issues.mjs" "$PROJECT" "$RUN_DIR/judged-entries.json"
+#           (skips gracefully if not GitHub / gh not authed — the report still lands.)
+#        b. Update lastRun in state (only after the report is written + issues opened):
+#             node -e "import('$SKILL_DIR/scripts/lib/state.mjs').then(m=>m.bumpLastRun('$PROJECT', new Date().toISOString()))"
+#        c. Commit the run artifacts to the project's git:
+#             git -C "$PROJECT" add .upgrade-advisor/state.json .upgrade-advisor/reports/
+#             git -C "$PROJECT" commit -m "chore(upgrade-advisor): weekly report <YYYY-Www>"
+#      lastRun updates ONLY on a successful commit — a failed week retries cleanly
+#      (idempotency: Phase 1 only re-fetches newer-than-lastSeenVersion entries).
 ```
 
-> Tickets 02–05 are wired: `collect.mjs` derives the stack, fetches changelog entries, and writes usage profiles + the git window; `report.mjs` renders the full tiered report from judged entries. Ticket 06 wires the issue-opening + state-commit tail; ticket 07 the trigger setup. The spine runs end-to-end today — the agent does the judgment (step 3–4), the scripts do the deterministic parts.
+> Tickets 02–06 are wired: the full Phase 1 → Phase 2 pipeline runs end-to-end — derive stack, fetch changelog entries, profile usage + git window, judge into tiers, render the report, open GitHub Issues for high-relevance upgrades, bump lastRun, and commit. Ticket 07 wires the trigger setup (agent-agnostic headless wrappers). The skill is usable today.
 
 ## Output laws (cite-or-die)
 
