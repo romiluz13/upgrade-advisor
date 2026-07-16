@@ -12,6 +12,7 @@
 // errors.json: { tech: "source fetch failed" | "no changelog source" }
 
 import { readFile } from "node:fs/promises";
+import { join, dirname } from "node:path";
 import { renderReport } from "./lib/render-report.mjs";
 
 const projectPath = process.argv[2];
@@ -42,5 +43,15 @@ if (errorsPath) {
 	}
 }
 
-const reportPath = await renderReport(projectPath, judged, errors);
+// read the seed-run flag written by collect-runner (same run dir as judged entries)
+let isSeedRun = false;
+try {
+	const runDir = dirname(judgedPath);
+	const seed = JSON.parse(await readFile(join(runDir, "seed-run.json"), "utf8"));
+	isSeedRun = !!seed.isSeedRun;
+} catch {
+	isSeedRun = false;
+}
+
+const reportPath = await renderReport(projectPath, judged, errors, { isSeedRun });
 console.log(reportPath);

@@ -178,6 +178,30 @@ test("renderReport: empty judged + no errors → 'no new updates' report", async
 	}
 });
 
+test("renderReport: isSeedRun=true → report opens with 🌱 first-run banner", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "ua-report-"));
+	try {
+		const path = await renderReport(dir, [], {}, { isSeedRun: true });
+		const body = await readFile(path, "utf8");
+		assert.match(body, /🌱/);
+		assert.match(body, /first run/i);
+		assert.match(body, /baseline.*seeded/i);
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+test("renderReport: isSeedRun=false (or omitted) → no banner", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "ua-report-"));
+	try {
+		const path = await renderReport(dir, [], {});
+		const body = await readFile(path, "utf8");
+		assert.ok(!/🌱/.test(body), "no first-run banner on a non-seed run");
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
 test("renderReport: long raw changelog notes are truncated to a summary, not pasted verbatim", async () => {
 	const longNotes = [
 		"## [7.5.0](https://github.com/x/y/compare/v7.4.0...v7.5.0) (2026-07-07)",
