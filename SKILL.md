@@ -27,17 +27,28 @@ RUN_DIR="$(node "$SKILL_DIR/scripts/collect.mjs" "$PROJECT")"
 
 # Phase 2 — Advise (agent-driven)
 #   1. Read $RUN_DIR/candidates.jsonl
-#   2. For each tech with candidates, build a usage profile:
-#        node "$SKILL_DIR/scripts/usage-profile.mjs" "$PROJECT" "<tech>"
-#   3. Read what changed since last run:
-#        "$SKILL_DIR/scripts/git-since-last-run.sh" "$PROJECT"
-#   4. Judge each candidate (high / med / low) against usage + git activity + breaking-change flags.
+#   2. Usage profiles + git window are already in $RUN_DIR (usage-profiles.json, git-window.txt).
+#   3. Judge each candidate in $RUN_DIR/candidates.jsonl into a tier:
+#        - HIGH: touches an API this project uses (per usage-profiles.json) OR
+#                carries a breaking-change flag affecting your code.
+#        - MEDIUM: relevant to the project's tech but no direct API hit found;
+#                  review-worthy but not urgent.
+#        - LOW: minor/patch release with no breaking changes and no API hit.
+#        - SKIPPED: not relevant to your usage at all.
+#      Weight usage-profile hits + git-window activity: if you've been working
+#      in areas a release touches, bump the tier.
+#   4. Write judged entries to $RUN_DIR/judged-entries.json as an array of:
+#        { tech, version, date, notes, url, tier,
+#          why,                 // for high/medium: cites the usage-profile hit or git area
+#          upgradePlan: { from, to, manifestLine, breaking } | null }  // high/medium only
+#      Every field that came from a source keeps its source. Never invent
+#      versions, dates, or why-reasons (Output Law 1 + 2).
 #   5. Render + write the report:
-#        node "$SKILL_DIR/scripts/report.mjs" "$PROJECT" "$RUN_DIR/candidates.jsonl"
+#        node "$SKILL_DIR/scripts/report.mjs" "$PROJECT" "$RUN_DIR/judged-entries.json" "$RUN_DIR/errors.json"
 #   6. Commit state.json + the new report; open a GitHub Issue per high-relevance item (if GitHub + gh authed).
 ```
 
-> Tickets 02–04 are wired: `collect.mjs` derives the tech stack, fetches new changelog entries, and now also writes per-tech usage profiles + the git window since lastRun to the run dir. Tickets 05–06 wire the relevance judgment + report rendering and the issue-opening/state-commit tail. Until then candidates are real but the report renders them as a raw list — the spine runs end-to-end today.
+> Tickets 02–05 are wired: `collect.mjs` derives the stack, fetches changelog entries, and writes usage profiles + the git window; `report.mjs` renders the full tiered report from judged entries. Ticket 06 wires the issue-opening + state-commit tail; ticket 07 the trigger setup. The spine runs end-to-end today — the agent does the judgment (step 3–4), the scripts do the deterministic parts.
 
 ## Output laws (cite-or-die)
 
@@ -54,13 +65,16 @@ These are non-negotiable. A run that violates a law is a failed run.
 
 ```
 upgrade-advisor/
-├── SKILL.md                 # this file — the run contract + laws
+├── SKILL.md                 # this file — the run contract + laws + judgment guidance
+├── sources.yaml             # curated tech → changelog source map
 ├── scripts/
-│   ├── collect.mjs          # Phase 1 (stub → real in tickets 02/03)
-│   ├── report.mjs           # Phase 2 render (stub → real in ticket 05)
-│   └── lib/week.mjs         # ISO week helper
+│   ├── collect.mjs          # Phase 1 (CLI: stack + changelog + profiles + git window)
+│   ├── usage-profile.mjs    # Phase 2 input: per-tech usage profile (CLI)
+│   ├── report.mjs           # Phase 2: render report from judged entries (CLI)
+│   ├── git-since-last-run.sh # Phase 2 input: commit log since lastRun
+│   └── lib/                 # the implementation (fetchers, resolver, state, etc.)
 └── references/
-    ├── source-map.md        # how to maintain sources.yaml (ticket 03)
+    ├── source-map.md        # how to maintain sources.yaml
     └── trigger-setup.md     # per-harness headless invocation (ticket 07)
 ```
 

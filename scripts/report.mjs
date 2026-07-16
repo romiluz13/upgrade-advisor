@@ -1,41 +1,42 @@
 #!/usr/bin/env node
-// Phase 2 — Report (stub, ticket 01).
-// Relevance judgment (ticket 05) not yet wired; this stub reads the candidates
-// file and renders an empty "no new updates" report so the full spine is runnable.
+// Phase 2 — Report.
+// Renders the weekly markdown report from judged entries.
 //
-// Usage: node scripts/report.mjs <project-path> <candidates-path>
+// Usage (after the agent has judged candidates):
+//   node scripts/report.mjs <project-path> <judged-entries.json> [errors.json]
+//
+// judged-entries.json: array of {
+//   tech, version, date, notes, url, tier ("high"|"medium"|"low"|"skipped"),
+//   why, upgradePlan: { from, to, manifestLine, breaking } | null
+// }
+// errors.json: { tech: "source fetch failed" | "no changelog source" }
 
-import { mkdir, writeFile, readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { isoWeek } from "./lib/week.mjs";
+import { readFile } from "node:fs/promises";
+import { renderReport } from "./lib/render-report.mjs";
 
 const projectPath = process.argv[2];
-const candidatesPath = process.argv[3];
-if (!projectPath || !candidatesPath) {
-	console.error(
-		"Usage: node scripts/report.mjs <project-path> <candidates-path>",
-	);
-	process.exit(2);
+const judgedPath = process.argv[3];
+const errorsPath = process.argv[4];
+if (!projectPath || !judgedPath) {
+  console.error("Usage: node scripts/report.mjs <project-path> <judged-entries.json> [errors.json]");
+  process.exit(2);
 }
 
-const week = isoWeek();
-const reportDir = join(projectPath, ".upgrade-advisor", "reports");
-const reportPath = join(reportDir, `${week}.md`);
+let judged;
+try {
+  judged = JSON.parse(await readFile(judgedPath, "utf8"));
+} catch (e) {
+  console.error(`Could not read judged entries from ${judgedPath}: ${e.message}`);
+  judged = [];
+}
+let errors = {};
+if (errorsPath) {
+  try {
+    errors = JSON.parse(await readFile(errorsPath, "utf8"));
+  } catch {
+    errors = {};
+  }
+}
 
-const raw = await readFile(candidatesPath, "utf8").catch(() => "");
-const candidates = raw.split("\n").filter((l) => l.trim()).length;
-
-const body =
-	candidates === 0
-		? `# Upgrade Advisor — ${week}
-
-No new updates this week.
-`
-		: `# Upgrade Advisor — ${week}
-
-${candidates} candidate(s) pending relevance judgment (not yet implemented).
-`;
-
-await mkdir(reportDir, { recursive: true });
-await writeFile(reportPath, body);
+const reportPath = await renderReport(projectPath, judged, errors);
 console.log(reportPath);
