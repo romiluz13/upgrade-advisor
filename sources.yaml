@@ -17,8 +17,8 @@ pi:
   repo: earendil-works/pi-coding-agent
 
 mongodb:
-  type: changelog-url
-  url: https://www.mongodb.com/docs/atlas/changelog/
+  type: github-releases
+  repo: mongodb/node-mongodb-native
 
 langchain:
   type: github-releases

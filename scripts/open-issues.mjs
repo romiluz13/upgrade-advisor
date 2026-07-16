@@ -13,16 +13,20 @@ import { openIssues } from "./lib/issues.mjs";
 const projectPath = process.argv[2];
 const judgedPath = process.argv[3];
 if (!projectPath || !judgedPath) {
-  console.error("Usage: node scripts/open-issues.mjs <project-path> <judged-entries.json>");
-  process.exit(2);
+	console.error(
+		"Usage: node scripts/open-issues.mjs <project-path> <judged-entries.json>",
+	);
+	process.exit(2);
 }
 
 let judged;
 try {
-  judged = JSON.parse(await readFile(judgedPath, "utf8"));
+	judged = JSON.parse(await readFile(judgedPath, "utf8"));
 } catch (e) {
-  console.error(`Could not read judged entries from ${judgedPath}: ${e.message}`);
-  judged = [];
+	console.error(
+		`Could not read judged entries from ${judgedPath}: ${e.message}`,
+	);
+	judged = [];
 }
 
 const high = judged.filter((e) => e.tier === "high");

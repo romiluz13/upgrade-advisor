@@ -70,9 +70,12 @@ export async function runCollect(projectPath, { resolve, fetchers }) {
 	for (const tech of stack) {
 		profiles[tech] = await usageProfile(projectPath, tech);
 	}
-	await writeFile(join(runDir, "usage-profiles.json"), JSON.stringify(profiles, null, 2));
+	await writeFile(
+		join(runDir, "usage-profiles.json"),
+		JSON.stringify(profiles, null, 2),
+	);
 
-	const lastRun = state.lastRun ?? null;
+	const lastRun = state.lastRun ?? "";
 	let gitWindow = "";
 	try {
 		gitWindow = execFileSync("bash", [GIT_SCRIPT, projectPath, lastRun], {

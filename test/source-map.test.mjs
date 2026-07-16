@@ -9,8 +9,8 @@ test("lookupSource: curated techs resolve to their descriptor", async () => {
 		repo: "earendil-works/pi-coding-agent",
 	});
 	assert.deepEqual(await lookupSource("mongodb"), {
-		type: "changelog-url",
-		url: "https://www.mongodb.com/docs/atlas/changelog/",
+		type: "github-releases",
+		repo: "mongodb/node-mongodb-native",
 	});
 });
 

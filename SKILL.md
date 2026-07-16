@@ -58,7 +58,7 @@ RUN_DIR="$(node "$SKILL_DIR/scripts/collect.mjs" "$PROJECT")"
 #      (idempotency: Phase 1 only re-fetches newer-than-lastSeenVersion entries).
 ```
 
-> Tickets 02–06 are wired: the full Phase 1 → Phase 2 pipeline runs end-to-end — derive stack, fetch changelog entries, profile usage + git window, judge into tiers, render the report, open GitHub Issues for high-relevance upgrades, bump lastRun, and commit. Ticket 07 wires the trigger setup (agent-agnostic headless wrappers). The skill is usable today.
+> All seven tickets are wired: the full pipeline runs end-to-end — derive stack, fetch changelog entries, profile usage + git window, judge into tiers, render the report, open GitHub Issues for high-relevance upgrades, bump lastRun, and commit. Trigger setup (ticket 07) documents agent-agnostic headless invocation for Pi, Claude Code, Codex, Cursor Automations, and OpenCode, plus a reusable GitHub Actions workflow. The skill is production-usable today.
 
 ## Output laws (cite-or-die)
 
