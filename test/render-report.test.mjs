@@ -212,7 +212,21 @@ test("renderReport: long raw changelog notes are truncated to a summary, not pas
 		"* **NODE-7537:** promote QE string queries",
 	].join("\n");
 	const entries = [
-		{ tech: "mongodb", version: "7.5.0", date: "2026-07-07", notes: longNotes, url: "u", tier: "high", why: "test", upgradePlan: { from: "7.4", to: "7.5", manifestLine: "pkg", breaking: "" } },
+		{
+			tech: "mongodb",
+			version: "7.5.0",
+			date: "2026-07-07",
+			notes: longNotes,
+			url: "u",
+			tier: "high",
+			why: "test",
+			upgradePlan: {
+				from: "7.4",
+				to: "7.5",
+				manifestLine: "pkg",
+				breaking: "",
+			},
+		},
 	];
 	const dir = await mkdtemp(join(tmpdir(), "ua-report-"));
 	try {
@@ -221,9 +235,15 @@ test("renderReport: long raw changelog notes are truncated to a summary, not pas
 		// the first meaningful line (not the markdown header) should appear
 		assert.match(body, /MongoDB Node.js team is pleased/);
 		// the raw markdown header should NOT appear in the bullet
-		assert.ok(!/## \[7\.5\.0\]/.test(body), "markdown headers stripped from report line");
+		assert.ok(
+			!/## \[7\.5\.0\]/.test(body),
+			"markdown headers stripped from report line",
+		);
 		// the commit-link markdown should NOT be pasted verbatim
-		assert.ok(!/compare\/v7\.4\.0/.test(body), "raw compare URL not in report line");
+		assert.ok(
+			!/compare\/v7\.4\.0/.test(body),
+			"raw compare URL not in report line",
+		);
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}

@@ -42,7 +42,9 @@ export const defaultResolve = makeResolver(lookupSource, { fetchNpmMetadata });
 // Used by the resolver to find a GitHub repo for rich release notes. Returns null
 // on any failure (resilient — falls back to the npm/pypi registry net).
 async function fetchNpmMetadata(name) {
-	const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}`);
+	const res = await fetch(
+		`https://registry.npmjs.org/${encodeURIComponent(name)}`,
+	);
 	if (!res.ok) return null;
 	const data = await res.json();
 	return { repository: data.repository };
@@ -58,7 +60,8 @@ export async function runCollect(projectPath, { resolve, fetchers }) {
 
 	const state = await loadState(projectPath);
 	// detect a seed run: no prior lastSeenVersion for any stack tech.
-	const isSeedRun = stack.length > 0 && stack.every((t) => !state[t]?.lastSeenVersion);
+	const isSeedRun =
+		stack.length > 0 && stack.every((t) => !state[t]?.lastSeenVersion);
 	const { candidates, stateUpdates, errors } = await collectChangelog(
 		stack,
 		state,

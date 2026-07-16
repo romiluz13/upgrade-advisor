@@ -1,3 +1,14 @@
 # Upgrade Advisor run scratch (per-project, generated)
 .upgrade-advisor/run-*/
 .upgrade-advisor/run-*/candidates.jsonl
+
+# Internal planning artifacts (not for public repo)
+.scratch/
+.pi-subagents/
+
+# Internal research notes
+docs/research/
+
+# OS / editor
+.DS_Store
+*.swp
