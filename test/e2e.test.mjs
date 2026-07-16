@@ -2,11 +2,12 @@
 // against a fixture project produces the empty report with no error.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, readFile, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { runCollect } from "../scripts/lib/collect-runner.mjs";
 
 const SKILL_DIR = fileURLToPath(new URL("..", import.meta.url));
 const script = (name) => join(SKILL_DIR, "scripts", name);
@@ -35,18 +36,61 @@ test("e2e: collect → report produces an empty weekly report with no error", as
 	}
 });
 
-test("collect: writes stack.json with the resolved tech stack into the run dir", async () => {
+test("collect: writes stack.json + candidates + state, with injected fake fetchers (no network)", async () => {
 	const project = await mkdtemp(join(tmpdir(), "ua-collect-stack-"));
 	try {
 		await writeFile(
 			join(project, "package.json"),
-			JSON.stringify({ name: "demo", dependencies: { mongodb: "^6.0", next: "^15.0" } }),
+			JSON.stringify({
+				name: "demo",
+				dependencies: { mongodb: "^6.0", next: "^15.0" },
+			}),
 		);
-		const runDir = execFileSync("node", [script("collect.mjs"), project], {
-			encoding: "utf8",
-		}).trim();
-		const stack = JSON.parse(await readFile(join(runDir, "stack.json"), "utf8"));
+		const fakeFetchers = {
+			"npm-registry": {
+				async fetch(_tech, _desc, _since) {
+					return {
+						entries: [
+							{ version: "1.0.0", date: "2026-07-01", notes: "fake", url: "u" },
+						],
+						latestVersion: "1.0.0",
+					};
+				},
+			},
+		};
+		const resolve = async (tech) => [{ type: "npm-registry", name: tech }];
+		// pre-seed state so this is a delta run (not a first-run seed)
+		await mkdir(join(project, ".upgrade-advisor"), { recursive: true });
+		await writeFile(
+			join(project, ".upgrade-advisor", "state.json"),
+			JSON.stringify({
+				mongodb: { lastSeenVersion: "0.9.0" },
+				next: { lastSeenVersion: "0.9.0" },
+			}),
+		);
+		const { runDir, candidates, errors } = await runCollect(project, {
+			resolve,
+			fetchers: fakeFetchers,
+		});
+
+		const stack = JSON.parse(
+			await readFile(join(runDir, "stack.json"), "utf8"),
+		);
 		assert.deepEqual(stack, ["mongodb", "next"]);
+		assert.equal(candidates.length, 2, "one candidate per tech");
+
+		const lines = (await readFile(join(runDir, "candidates.jsonl"), "utf8"))
+			.split("\n")
+			.filter(Boolean);
+		assert.equal(lines.length, 2, "one candidate per tech");
+		assert.deepEqual(Object.keys(errors), []);
+
+		// state bumped with lastSeenVersion per tech
+		const state = JSON.parse(
+			await readFile(join(project, ".upgrade-advisor", "state.json"), "utf8"),
+		);
+		assert.equal(state.mongodb.lastSeenVersion, "1.0.0");
+		assert.equal(state.next.lastSeenVersion, "1.0.0");
 	} finally {
 		await rm(project, { recursive: true, force: true });
 	}
