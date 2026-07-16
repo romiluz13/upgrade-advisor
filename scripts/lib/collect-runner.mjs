@@ -36,7 +36,17 @@ export const defaultFetchers = {
 	"pypi-registry": { fetch: fetchPypiRegistry },
 };
 
-export const defaultResolve = makeResolver(lookupSource);
+export const defaultResolve = makeResolver(lookupSource, { fetchNpmMetadata });
+
+// Fetch npm registry metadata for a package → { repository: { url } | string | undefined }.
+// Used by the resolver to find a GitHub repo for rich release notes. Returns null
+// on any failure (resilient — falls back to the npm/pypi registry net).
+async function fetchNpmMetadata(name) {
+	const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}`);
+	if (!res.ok) return null;
+	const data = await res.json();
+	return { repository: data.repository };
+}
 
 export async function runCollect(projectPath, { resolve, fetchers }) {
 	const stamp = new Date().toISOString().replace(/[:.]/g, "-");
