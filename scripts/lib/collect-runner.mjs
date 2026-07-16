@@ -47,6 +47,8 @@ export async function runCollect(projectPath, { resolve, fetchers }) {
 	await writeFile(join(runDir, "stack.json"), JSON.stringify(stack, null, 2));
 
 	const state = await loadState(projectPath);
+	// detect a seed run: no prior lastSeenVersion for any stack tech.
+	const isSeedRun = stack.length > 0 && stack.every((t) => !state[t]?.lastSeenVersion);
 	const { candidates, stateUpdates, errors } = await collectChangelog(
 		stack,
 		state,
@@ -62,6 +64,7 @@ export async function runCollect(projectPath, { resolve, fetchers }) {
 			(candidates.length ? "\n" : ""),
 	);
 	await writeFile(join(runDir, "errors.json"), JSON.stringify(errors, null, 2));
+	await writeFile(join(runDir, "seed-run.json"), JSON.stringify({ isSeedRun }));
 
 	// Phase 2 inputs (ticket 04): per-tech usage profiles + git window since
 	// lastRun. Both are deterministic, no LLM. Empty/missing → empty output

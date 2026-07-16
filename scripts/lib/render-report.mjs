@@ -13,7 +13,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isoWeek } from "./week.mjs";
 
-export async function renderReport(projectPath, judgedEntries, errors = {}) {
+export async function renderReport(projectPath, judgedEntries, errors = {}, opts = {}) {
+  const { isSeedRun = false } = opts;
   const week = isoWeek();
   const reportDir = join(projectPath, ".upgrade-advisor", "reports");
   const reportPath = join(reportDir, `${week}.md`);
@@ -29,9 +30,18 @@ export async function renderReport(projectPath, judgedEntries, errors = {}) {
     errorEntries.length > 0 ||
     byTier.skipped.length > 0;
 
+  const header = `# Upgrade Advisor — ${week}`;
+  const banner = isSeedRun
+    ? [
+        "",
+        "🌱 **First run — baseline seeded.** I've recorded the latest version of each tech as your baseline. No candidates this run (by design — I report updates, not history). Check back next week for real deltas.",
+        "",
+      ].join("\n")
+    : "";
+
   const body = hasContent
-    ? [`# Upgrade Advisor — ${week}`, "", ...renderSections(byTier, errorEntries)].join("\n")
-    : `# Upgrade Advisor — ${week}\n\nNo new updates this week.\n`;
+    ? [header, banner, "", ...renderSections(byTier, errorEntries)].filter((s) => s !== "").join("\n")
+    : `${header}${banner}\n\nNo new updates this week.\n`;
 
   await writeFile(reportPath, body);
   return reportPath;
