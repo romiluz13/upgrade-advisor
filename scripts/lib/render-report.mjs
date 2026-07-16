@@ -14,97 +14,105 @@ import { join } from "node:path";
 import { isoWeek } from "./week.mjs";
 
 export async function renderReport(projectPath, judgedEntries, errors = {}) {
-	const week = isoWeek();
-	const reportDir = join(projectPath, ".upgrade-advisor", "reports");
-	const reportPath = join(reportDir, `${week}.md`);
-	await mkdir(reportDir, { recursive: true });
+  const week = isoWeek();
+  const reportDir = join(projectPath, ".upgrade-advisor", "reports");
+  const reportPath = join(reportDir, `${week}.md`);
+  await mkdir(reportDir, { recursive: true });
 
-	const byTier = groupByTier(judgedEntries);
-	const errorEntries = Object.entries(errors).filter(([, v]) => v);
+  const byTier = groupByTier(judgedEntries);
+  const errorEntries = Object.entries(errors).filter(([, v]) => v);
 
-	const body = [
-		`# Upgrade Advisor — ${week}`,
-		"",
-		...(byTier.high.length === 0 &&
-		byTier.medium.length === 0 &&
-		byTier.low.length === 0 &&
-		errorEntries.length === 0 &&
-		byTier.skipped.length === 0
-			? ["No new updates this week.", ""]
-			: renderSections(byTier, errorEntries)),
-	].join("\n");
+  const hasContent =
+    byTier.high.length > 0 ||
+    byTier.medium.length > 0 ||
+    byTier.low.length > 0 ||
+    errorEntries.length > 0 ||
+    byTier.skipped.length > 0;
 
-	await writeFile(reportPath, body);
-	return reportPath;
+  const body = hasContent
+    ? [`# Upgrade Advisor — ${week}`, "", ...renderSections(byTier, errorEntries)].join("\n")
+    : `# Upgrade Advisor — ${week}\n\nNo new updates this week.\n`;
+
+  await writeFile(reportPath, body);
+  return reportPath;
 }
 
 function groupByTier(entries) {
-	const high = entries.filter((e) => e.tier === "high");
-	const medium = entries.filter((e) => e.tier === "medium");
-	const low = entries.filter((e) => e.tier === "low");
-	const skipped = entries.filter((e) => e.tier === "skipped");
-	return { high, medium, low, skipped };
+  return {
+    high: entries.filter((e) => e.tier === "high"),
+    medium: entries.filter((e) => e.tier === "medium"),
+    low: entries.filter((e) => e.tier === "low"),
+    skipped: entries.filter((e) => e.tier === "skipped"),
+  };
 }
 
 function renderSections({ high, medium, low, skipped }, errorEntries) {
-	const lines = [];
-	if (high.length > 0) {
-		lines.push("## High relevance", "");
-		lines.push(...renderTier(high, true));
-		lines.push("");
-	}
-	if (medium.length > 0) {
-		lines.push("## Medium relevance", "");
-		lines.push(...renderTier(medium, true));
-		lines.push("");
-	}
-	if (low.length > 0) {
-		lines.push("## Low relevance", "");
-		lines.push(...renderTier(low, false));
-		lines.push("");
-	}
-	if (skipped.length > 0 || errorEntries.length > 0) {
-		lines.push("## ⚠ Skipped / not relevant", "");
-		for (const e of skipped) {
-			const reason = e.why || "skipped, not relevant to your usage";
-			lines.push(
-				`- **${e.tech}** ${e.version} (${e.date}) — ${reason} [source](${e.url})`,
-			);
-		}
-		for (const [tech, err] of errorEntries) {
-			lines.push(`- **${tech}**: ⚠ ${err}`);
-		}
-		lines.push("");
-	}
-	return lines;
+  const lines = [];
+  if (high.length > 0) {
+    lines.push("## High relevance", "", ...renderTier(high, true), "");
+  }
+  if (medium.length > 0) {
+    lines.push("## Medium relevance", "", ...renderTier(medium, true), "");
+  }
+  if (low.length > 0) {
+    lines.push("## Low relevance", "", ...renderTier(low, false), "");
+  }
+  if (skipped.length > 0 || errorEntries.length > 0) {
+    lines.push("## ⚠ Skipped / not relevant", "");
+    for (const e of skipped) {
+      const reason = e.why || "skipped, not relevant to your usage";
+      lines.push(
+        `- **${e.tech}** ${e.version} (${e.date}) — ${reason} [source](${e.url})`,
+      );
+    }
+    for (const [tech, err] of errorEntries) {
+      lines.push(`- **${tech}**: ⚠ ${err}`);
+    }
+    lines.push("");
+  }
+  return lines;
 }
 
 function renderTier(entries, withPlan) {
-	const byTech = new Map();
-	for (const e of entries) {
-		if (!byTech.has(e.tech)) byTech.set(e.tech, []);
-		byTech.get(e.tech).push(e);
-	}
-	const lines = [];
-	for (const [tech, items] of byTech) {
-		lines.push(`### ${tech}`, "");
-		for (const e of items) {
-			lines.push(
-				`- **${e.version}** (${e.date}) — ${e.notes} [source](${e.url})`,
-			);
-			if (withPlan) {
-				if (e.why) lines.push(`  - Why it matters here: ${e.why}`);
-				if (e.upgradePlan) {
-					lines.push(
-						`  - Upgrade plan: \`${e.upgradePlan.from}\` → \`${e.upgradePlan.to}\` in \`${e.upgradePlan.manifestLine}\``,
-					);
-					if (e.upgradePlan.breaking) {
-						lines.push(`  - Breaking / migration: ${e.upgradePlan.breaking}`);
-					}
-				}
-			}
-		}
-		lines.push("");
-	}
-	return lines;
+  const byTech = new Map();
+  for (const e of entries) {
+    if (!byTech.has(e.tech)) byTech.set(e.tech, []);
+    byTech.get(e.tech).push(e);
+  }
+  const lines = [];
+  for (const [tech, items] of byTech) {
+    lines.push(`### ${tech}`, "");
+    for (const e of items) {
+      lines.push(
+        `- **${e.version}** (${e.date}) — ${summarizeNotes(e.notes)} [source](${e.url})`,
+      );
+      if (withPlan) {
+        if (e.why) lines.push(`  - Why it matters here: ${e.why}`);
+        if (e.upgradePlan) {
+          lines.push(
+            `  - Upgrade plan: \`${e.upgradePlan.from}\` → \`${e.upgradePlan.to}\` in \`${e.upgradePlan.manifestLine}\``,
+          );
+          if (e.upgradePlan.breaking) {
+            lines.push(`  - Breaking / migration: ${e.upgradePlan.breaking}`);
+          }
+        }
+      }
+    }
+    lines.push("");
+  }
+  return lines;
+}
+
+// Truncate raw changelog notes to a readable summary for the report line.
+// The full notes live at the source URL; the report bullet should be scannable.
+// Takes the first meaningful line (skips markdown headers/blank lines), caps ~200 chars.
+function summarizeNotes(notes) {
+  if (!notes) return "";
+  const meaningful = notes
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith("#") && !l.startsWith("---"));
+  const firstLine = meaningful[0];
+  if (!firstLine) return "";
+  return firstLine.length > 200 ? `${firstLine.slice(0, 200)}…` : firstLine;
 }

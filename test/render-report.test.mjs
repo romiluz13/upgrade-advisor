@@ -142,14 +142,26 @@ test("renderReport: skipped entries + per-tech errors appear under a ⚠ section
 
 test("renderReport: skipped entry with a why keeps it (not hardcoded fallback)", async () => {
 	const withWhy = [
-		{ tech: "react", version: "19.2.7", date: "2026-06-01", notes: "", url: "u", tier: "skipped", why: "already installed at 19.2.7 per package-lock", upgradePlan: null },
+		{
+			tech: "react",
+			version: "19.2.7",
+			date: "2026-06-01",
+			notes: "",
+			url: "u",
+			tier: "skipped",
+			why: "already installed at 19.2.7 per package-lock",
+			upgradePlan: null,
+		},
 	];
 	const dir = await mkdtemp(join(tmpdir(), "ua-report-"));
 	try {
 		const path = await renderReport(dir, withWhy, {});
 		const body = await readFile(path, "utf8");
 		assert.match(body, /already installed at 19\.2\.7 per package-lock/);
-		assert.ok(!/not relevant to your usage/.test(body), "hardcoded fallback not used when why is present");
+		assert.ok(
+			!/not relevant to your usage/.test(body),
+			"hardcoded fallback not used when why is present",
+		);
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}
@@ -161,6 +173,33 @@ test("renderReport: empty judged + no errors → 'no new updates' report", async
 		const path = await renderReport(dir, [], {});
 		const body = await readFile(path, "utf8");
 		assert.match(body, /no new updates/i);
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+test("renderReport: long raw changelog notes are truncated to a summary, not pasted verbatim", async () => {
+	const longNotes = [
+		"## [7.5.0](https://github.com/x/y/compare/v7.4.0...v7.5.0) (2026-07-07)",
+		"",
+		"The MongoDB Node.js team is pleased to announce version 7.5.0!",
+		"",
+		"### Features",
+		"* **NODE-7537:** promote QE string queries",
+	].join("\n");
+	const entries = [
+		{ tech: "mongodb", version: "7.5.0", date: "2026-07-07", notes: longNotes, url: "u", tier: "high", why: "test", upgradePlan: { from: "7.4", to: "7.5", manifestLine: "pkg", breaking: "" } },
+	];
+	const dir = await mkdtemp(join(tmpdir(), "ua-report-"));
+	try {
+		const path = await renderReport(dir, entries, {});
+		const body = await readFile(path, "utf8");
+		// the first meaningful line (not the markdown header) should appear
+		assert.match(body, /MongoDB Node.js team is pleased/);
+		// the raw markdown header should NOT appear in the bullet
+		assert.ok(!/## \[7\.5\.0\]/.test(body), "markdown headers stripped from report line");
+		// the commit-link markdown should NOT be pasted verbatim
+		assert.ok(!/compare\/v7\.4\.0/.test(body), "raw compare URL not in report line");
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}
