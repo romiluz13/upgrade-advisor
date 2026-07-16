@@ -201,3 +201,38 @@ test("overrides.yml missing → manifest stack unchanged", async () => {
 		await rm(dir, { recursive: true, force: true });
 	}
 });
+
+test("monorepo: finds manifests in subdirectories (apps/web + integrations/x)", async () => {
+	const dir = await fixture({
+		"apps/web/package.json": JSON.stringify({ name: "web", dependencies: { next: "^15.0", mongodb: "^6.0" } }),
+		"integrations/reddit_pulse/pyproject.toml": [
+			"[project]",
+			"name = \"reddit_pulse\"",
+			"dependencies = [\"langchain>=0.3\"]",
+		].join("\n"),
+	});
+	try {
+		const stack = await resolveStack(dir);
+		assert.ok(stack.includes("next"), "next from apps/web");
+		assert.ok(stack.includes("mongodb"), "mongodb from apps/web");
+		assert.ok(stack.includes("langchain"), "langchain from integrations/reddit_pulse");
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+test("monorepo: does not walk node_modules or .git", async () => {
+	const dir = await fixture({
+		"apps/web/package.json": JSON.stringify({ name: "web", dependencies: { next: "^15.0" } }),
+		"node_modules/express/package.json": JSON.stringify({ name: "express", dependencies: {} }),
+		".git/some/package.json": JSON.stringify({ name: "ignored", dependencies: {} }),
+	});
+	try {
+		const stack = await resolveStack(dir);
+		assert.ok(stack.includes("next"), "next from apps/web");
+		assert.ok(!stack.includes("express"), "node_modules not walked");
+		assert.ok(!stack.includes("ignored"), ".git not walked");
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
