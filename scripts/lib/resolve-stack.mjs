@@ -11,8 +11,17 @@ import { join, relative } from "node:path";
 import { execFileSync } from "node:child_process";
 
 const SKIP_DIRS = new Set([
-	"node_modules", ".git", ".upgrade-advisor", "dist", "build",
-	".next", "vendor", ".venv", ".cache", "coverage", ".turbo",
+	"node_modules",
+	".git",
+	".upgrade-advisor",
+	"dist",
+	"build",
+	".next",
+	"vendor",
+	".venv",
+	".cache",
+	"coverage",
+	".turbo",
 ]);
 
 const parsers = [
@@ -129,13 +138,18 @@ async function parsePyprojectToml(projectPath) {
 			"deps += [k for k in d.get('tool',{}).get('poetry',{}).get('dependencies',{}) if k != 'python']; " +
 			"print('\\n'.join(deps))";
 		try {
-			const out = execFileSync("python3", ["-c", script], { input: raw, encoding: "utf8" });
+			const out = execFileSync("python3", ["-c", script], {
+				input: raw,
+				encoding: "utf8",
+			});
 			for (const l of out.split(/\r?\n/)) {
-				const name = l.trim().split(/[<>=!~ ;[]/)[0].trim();
+				const name = l
+					.trim()
+					.split(/[<>=!~ ;[]/)[0]
+					.trim();
 				if (name) allDeps.push(name.toLowerCase().replace(/[-_.]+/g, "-"));
 			}
-		} catch {
-		}
+		} catch {}
 	}
 	return allDeps;
 }
@@ -162,7 +176,9 @@ async function parseGoMod(projectPath) {
 				if (mod) names.push(mod);
 			}
 		}
-		for (const m of raw.matchAll(/^\t\s*([^\s/]+(?:\/[^\s/]+)+)\s+v\S+\s*(?:\/\/.*)?$/gm)) {
+		for (const m of raw.matchAll(
+			/^\t\s*([^\s/]+(?:\/[^\s/]+)+)\s+v\S+\s*(?:\/\/.*)?$/gm,
+		)) {
 			const line = raw.slice(raw.indexOf(m[0])).split("\n")[0];
 			if (line.includes("// indirect")) continue;
 			names.push(m[1]);
@@ -188,13 +204,15 @@ async function parseCargoToml(projectPath) {
 			"deps=list(d.get('dependencies',{}).keys()) + list(d.get('dev-dependencies',{}).keys()); " +
 			"print('\\n'.join(deps))";
 		try {
-			const out = execFileSync("python3", ["-c", script], { input: raw, encoding: "utf8" });
+			const out = execFileSync("python3", ["-c", script], {
+				input: raw,
+				encoding: "utf8",
+			});
 			for (const l of out.split(/\r?\n/)) {
 				const name = l.trim();
 				if (name) allDeps.push(name);
 			}
-		} catch {
-		}
+		} catch {}
 	}
 	return allDeps;
 }

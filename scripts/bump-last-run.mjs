@@ -12,8 +12,8 @@ import { bumpLastRun } from "./lib/state.mjs";
 
 const projectPath = process.argv[2];
 if (!projectPath) {
-  console.error("Usage: node scripts/bump-last-run.mjs <project-path>");
-  process.exit(2);
+	console.error("Usage: node scripts/bump-last-run.mjs <project-path>");
+	process.exit(2);
 }
 
 await bumpLastRun(projectPath, new Date().toISOString());

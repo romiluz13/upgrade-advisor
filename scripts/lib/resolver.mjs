@@ -49,6 +49,8 @@ function extractGithubRepo(repository) {
 	const url = typeof repository === "string" ? repository : repository.url;
 	if (!url) return null;
 	// https://github.com/owner/repo(.git)  or  git+https://...  or  git@github.com:owner/repo
-	const m = url.match(/github\.com[:/]([^/]+)\/([^/\s.]+?)(?:\.git)?(?:[/?#]|$)/);
+	const m = url.match(
+		/github\.com[:/]([^/]+)\/([^/\s.]+?)(?:\.git)?(?:[/?#]|$)/,
+	);
 	return m ? `${m[1]}/${m[2]}` : null;
 }

@@ -8,43 +8,52 @@ import { join } from "node:path";
 import { loadConfig } from "../scripts/lib/config.mjs";
 
 test("loadConfig: autoCommit: true → { autoCommit: true }", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "ua-cfg-"));
-  try {
-    await mkdir(join(dir, ".upgrade-advisor"), { recursive: true });
-    await writeFile(join(dir, ".upgrade-advisor", "config.yml"), "autoCommit: true\n");
-    assert.deepEqual(await loadConfig(dir), { autoCommit: true });
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+	const dir = await mkdtemp(join(tmpdir(), "ua-cfg-"));
+	try {
+		await mkdir(join(dir, ".upgrade-advisor"), { recursive: true });
+		await writeFile(
+			join(dir, ".upgrade-advisor", "config.yml"),
+			"autoCommit: true\n",
+		);
+		assert.deepEqual(await loadConfig(dir), { autoCommit: true });
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
 });
 
 test("loadConfig: autoCommit: false → { autoCommit: false }", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "ua-cfg-"));
-  try {
-    await mkdir(join(dir, ".upgrade-advisor"), { recursive: true });
-    await writeFile(join(dir, ".upgrade-advisor", "config.yml"), "autoCommit: false\n");
-    assert.deepEqual(await loadConfig(dir), { autoCommit: false });
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+	const dir = await mkdtemp(join(tmpdir(), "ua-cfg-"));
+	try {
+		await mkdir(join(dir, ".upgrade-advisor"), { recursive: true });
+		await writeFile(
+			join(dir, ".upgrade-advisor", "config.yml"),
+			"autoCommit: false\n",
+		);
+		assert.deepEqual(await loadConfig(dir), { autoCommit: false });
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
 });
 
 test("loadConfig: missing config file → { autoCommit: false } (safe default)", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "ua-cfg-"));
-  try {
-    assert.deepEqual(await loadConfig(dir), { autoCommit: false });
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+	const dir = await mkdtemp(join(tmpdir(), "ua-cfg-"));
+	try {
+		assert.deepEqual(await loadConfig(dir), { autoCommit: false });
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
 });
 
 test("loadConfig: malformed config file → { autoCommit: false } (resilient)", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "ua-cfg-"));
-  try {
-    await mkdir(join(dir, ".upgrade-advisor"), { recursive: true });
-    await writeFile(join(dir, ".upgrade-advisor", "config.yml"), "this is not: valid: yaml: at all\n");
-    assert.deepEqual(await loadConfig(dir), { autoCommit: false });
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+	const dir = await mkdtemp(join(tmpdir(), "ua-cfg-"));
+	try {
+		await mkdir(join(dir, ".upgrade-advisor"), { recursive: true });
+		await writeFile(
+			join(dir, ".upgrade-advisor", "config.yml"),
+			"this is not: valid: yaml: at all\n",
+		);
+		assert.deepEqual(await loadConfig(dir), { autoCommit: false });
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
 });

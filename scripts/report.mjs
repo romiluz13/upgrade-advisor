@@ -47,11 +47,15 @@ if (errorsPath) {
 let isSeedRun = false;
 try {
 	const runDir = dirname(judgedPath);
-	const seed = JSON.parse(await readFile(join(runDir, "seed-run.json"), "utf8"));
+	const seed = JSON.parse(
+		await readFile(join(runDir, "seed-run.json"), "utf8"),
+	);
 	isSeedRun = !!seed.isSeedRun;
 } catch {
 	isSeedRun = false;
 }
 
-const reportPath = await renderReport(projectPath, judged, errors, { isSeedRun });
+const reportPath = await renderReport(projectPath, judged, errors, {
+	isSeedRun,
+});
 console.log(reportPath);

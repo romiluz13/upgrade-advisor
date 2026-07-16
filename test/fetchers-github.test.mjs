@@ -180,9 +180,18 @@ test("github-releases: retries 403 twice then succeeds → entries returned", as
 	global.fetch = async () => {
 		calls++;
 		if (calls < 3) return { ok: false, status: 403, json: async () => ({}) };
-		return { ok: true, status: 200, json: async () => [
-			{ tag_name: "v1.0", published_at: "2026-07-01T00:00:00Z", body: "b", html_url: "u" },
-		] };
+		return {
+			ok: true,
+			status: 200,
+			json: async () => [
+				{
+					tag_name: "v1.0",
+					published_at: "2026-07-01T00:00:00Z",
+					body: "b",
+					html_url: "u",
+				},
+			],
+		};
 	};
 	// stub setTimeout so the backoff is instant
 	const origSetTimeout = global.setTimeout;
@@ -197,7 +206,11 @@ test("github-releases: retries 403 twice then succeeds → entries returned", as
 });
 
 test("github-releases: 404 with no GITHUB_TOKEN → error includes private-repo hint", async () => {
-	global.fetch = async () => ({ ok: false, status: 404, json: async () => ({}) });
+	global.fetch = async () => ({
+		ok: false,
+		status: 404,
+		json: async () => ({}),
+	});
 	const origToken = process.env.GITHUB_TOKEN;
 	delete process.env.GITHUB_TOKEN;
 	try {
@@ -211,7 +224,11 @@ test("github-releases: 404 with no GITHUB_TOKEN → error includes private-repo 
 });
 
 test("github-releases: 404 with GITHUB_TOKEN set → no private-repo hint", async () => {
-	global.fetch = async () => ({ ok: false, status: 404, json: async () => ({}) });
+	global.fetch = async () => ({
+		ok: false,
+		status: 404,
+		json: async () => ({}),
+	});
 	const origToken = process.env.GITHUB_TOKEN;
 	process.env.GITHUB_TOKEN = "ghp_test";
 	try {
@@ -220,6 +237,7 @@ test("github-releases: 404 with GITHUB_TOKEN set → no private-repo hint", asyn
 			(e) => !/private repo/i.test(e.message),
 		);
 	} finally {
-		if (origToken) process.env.GITHUB_TOKEN = origToken; else delete process.env.GITHUB_TOKEN;
+		if (origToken) process.env.GITHUB_TOKEN = origToken;
+		else delete process.env.GITHUB_TOKEN;
 	}
 });
