@@ -27,7 +27,3 @@ langchain:
 next:
   type: github-releases
   repo: vercel/next.js
-
-vercel:
-  type: changelog-url
-  url: https://vercel.com/docs/announcements/changelog

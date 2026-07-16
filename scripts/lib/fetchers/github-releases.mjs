@@ -22,21 +22,32 @@ const MAX_ENTRIES = 100;
 
 export async function fetchGithubReleases(_tech, descriptor, since) {
 	const { repo } = descriptor;
-	const res = await fetch(
-		`https://api.github.com/repos/${repo}/releases?per_page=100`,
-		{
-			headers: {
-				Accept: "application/vnd.github+json",
-				"X-GitHub-Api-Version": "2022-11-28",
-				...(process.env.GITHUB_TOKEN
-					? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
-					: {}),
-			},
-		},
-	);
+	const url = `https://api.github.com/repos/${repo}/releases?per_page=100`;
+	const headers = {
+		Accept: "application/vnd.github+json",
+		"X-GitHub-Api-Version": "2022-11-28",
+		...(process.env.GITHUB_TOKEN
+			? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
+			: {}),
+	};
+
+	// Retry on 403/429 (rate limit) up to 3 times with backoff (2s, 4s, 8s).
+	let res;
+	for (let attempt = 0; attempt < 3; attempt++) {
+		res = await fetch(url, { headers });
+		if (res.ok || (res.status !== 403 && res.status !== 429)) break;
+		if (attempt < 2) await sleep([2000, 4000, 8000][attempt]);
+	}
+
 	if (!res.ok) {
+		if (res.status === 404 && !process.env.GITHUB_TOKEN) {
+			throw new Error(
+				`GitHub Releases 404 for ${repo} — if this is a private repo, set GITHUB_TOKEN`,
+			);
+		}
 		throw new Error(`GitHub Releases ${res.status} for ${repo}`);
 	}
+
 	const releases = await res.json();
 	const published = releases.filter((r) => r.tag_name && !r.draft);
 
@@ -62,4 +73,8 @@ export async function fetchGithubReleases(_tech, descriptor, since) {
 
 	const latestVersion = published.length > 0 ? published[0].tag_name : null;
 	return { entries, latestVersion };
+}
+
+function sleep(ms) {
+	return new Promise((resolve) => setTimeout(resolve, ms));
 }

@@ -174,3 +174,52 @@ test("github-releases: canary lastSeenVersion does not suppress stable releases"
 		"stable 16.1.0 surfaces",
 	);
 });
+
+test("github-releases: retries 403 twice then succeeds → entries returned", async () => {
+	let calls = 0;
+	global.fetch = async () => {
+		calls++;
+		if (calls < 3) return { ok: false, status: 403, json: async () => ({}) };
+		return { ok: true, status: 200, json: async () => [
+			{ tag_name: "v1.0", published_at: "2026-07-01T00:00:00Z", body: "b", html_url: "u" },
+		] };
+	};
+	// stub setTimeout so the backoff is instant
+	const origSetTimeout = global.setTimeout;
+	global.setTimeout = (fn) => fn();
+	try {
+		const { entries } = await fetchGithubReleases("r", desc("o/r"), null);
+		assert.equal(calls, 3, "retried twice before succeeding");
+		assert.equal(entries.length, 1);
+	} finally {
+		global.setTimeout = origSetTimeout;
+	}
+});
+
+test("github-releases: 404 with no GITHUB_TOKEN → error includes private-repo hint", async () => {
+	global.fetch = async () => ({ ok: false, status: 404, json: async () => ({}) });
+	const origToken = process.env.GITHUB_TOKEN;
+	delete process.env.GITHUB_TOKEN;
+	try {
+		await assert.rejects(
+			fetchGithubReleases("r", desc("private/repo"), null),
+			(e) => /private repo.*set GITHUB_TOKEN/i.test(e.message),
+		);
+	} finally {
+		if (origToken) process.env.GITHUB_TOKEN = origToken;
+	}
+});
+
+test("github-releases: 404 with GITHUB_TOKEN set → no private-repo hint", async () => {
+	global.fetch = async () => ({ ok: false, status: 404, json: async () => ({}) });
+	const origToken = process.env.GITHUB_TOKEN;
+	process.env.GITHUB_TOKEN = "ghp_test";
+	try {
+		await assert.rejects(
+			fetchGithubReleases("r", desc("some/repo"), null),
+			(e) => !/private repo/i.test(e.message),
+		);
+	} finally {
+		if (origToken) process.env.GITHUB_TOKEN = origToken; else delete process.env.GITHUB_TOKEN;
+	}
+});
