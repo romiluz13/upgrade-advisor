@@ -19,15 +19,19 @@ State lives in `<project>/.upgrade-advisor/state.json` (committed); the report l
 ## Run contract (the agent follows this)
 
 ```bash
-SKILL_DIR="$(dirname "$(realpath "$0")")"   # or the dir this SKILL.md lives in
+# SKILL_DIR = the directory this SKILL.md lives in (the agent resolves this
+# from the skill's install path; do NOT use $0 — this isn't a shell script).
 PROJECT="$1"                                 # the project to advise
 
 # Phase 1 — Collect (scripted, no LLM)
 RUN_DIR="$(node "$SKILL_DIR/scripts/collect.mjs" "$PROJECT")"
+# collect.mjs writes: stack.json, candidates.jsonl, errors.json,
+# usage-profiles.json, git-window.txt into $RUN_DIR.
 
 # Phase 2 — Advise (agent-driven)
-#   1. Read $RUN_DIR/candidates.jsonl
-#   2. Usage profiles + git window are already in $RUN_DIR (usage-profiles.json, git-window.txt).
+#   1. Read $RUN_DIR/candidates.jsonl (one JSON object per line).
+#   2. Usage profiles + git window are already in $RUN_DIR
+#      (usage-profiles.json, git-window.txt).
 #   3. Judge each candidate in $RUN_DIR/candidates.jsonl into a tier:
 #        - HIGH: touches an API this project uses (per usage-profiles.json) OR
 #                carries a breaking-change flag affecting your code.
@@ -37,21 +41,33 @@ RUN_DIR="$(node "$SKILL_DIR/scripts/collect.mjs" "$PROJECT")"
 #        - SKIPPED: not relevant to your usage at all.
 #      Weight usage-profile hits + git-window activity: if you've been working
 #      in areas a release touches, bump the tier.
-#   4. Write judged entries to $RUN_DIR/judged-entries.json as an array of:
-#        { tech, version, date, notes, url, tier,
-#          why,                 // for high/medium: cites the usage-profile hit or git area
-#          upgradePlan: { from, to, manifestLine, breaking } | null }  // high/medium only
+#   4. Write judged entries to $RUN_DIR/judged-entries.json. If candidates.jsonl
+#      is empty, write `[]` and skip to step 5. Otherwise write a JSON array of:
+#        [
+#          { "tech": "...", "version": "...", "date": "...", "notes": "...",
+#            "url": "...", "tier": "high|medium|low|skipped",
+#            "why": "...",   // for high/medium: cites the usage-profile hit or git area
+#            "upgradePlan": { "from": "...", "to": "...", "manifestLine": "...", "breaking": "..." } | null
+#          }
+#        ]
 #      Every field that came from a source keeps its source. Never invent
 #      versions, dates, or why-reasons (Output Law 1 + 2).
+#      Example write:
+#        cat > "$RUN_DIR/judged-entries.json" <<'EOF'
+#        [ ... ]
+#        EOF
 #   5. Render + write the report:
 #        node "$SKILL_DIR/scripts/report.mjs" "$PROJECT" "$RUN_DIR/judged-entries.json" "$RUN_DIR/errors.json"
-#   6. Commit + track (ticket 06):
+#      On a first run (seeding — no prior lastSeenVersion for any tech), the
+#      report opens with a 🌱 first-run banner explaining the baseline was seeded.
+#   6. Commit + track:
 #        a. Open one GitHub Issue per high-relevance entry:
 #             node "$SKILL_DIR/scripts/open-issues.mjs" "$PROJECT" "$RUN_DIR/judged-entries.json"
 #           (skips gracefully if not GitHub / gh not authed — the report still lands.)
 #        b. Update lastRun in state (only after the report is written + issues opened):
-#             node -e "import('$SKILL_DIR/scripts/lib/state.mjs').then(m=>m.bumpLastRun('$PROJECT', new Date().toISOString()))"
-#        c. Commit the run artifacts to the project's git:
+#             node "$SKILL_DIR/scripts/bump-last-run.mjs" "$PROJECT"
+#        c. Commit the run artifacts to the project's git — ONLY if
+#           .upgrade-advisor/config.yml has autoCommit: true (default false = skip):
 #             git -C "$PROJECT" add .upgrade-advisor/state.json .upgrade-advisor/reports/
 #             git -C "$PROJECT" commit -m "chore(upgrade-advisor): weekly report <YYYY-Www>"
 #      lastRun updates ONLY on a successful commit — a failed week retries cleanly
