@@ -2,7 +2,12 @@
 //
 // Resolution order:
 //   1. curated source map (lookupSource) — if a tech is listed, return its
-//      descriptor + the registry net (so unimplemented curated types fall through).
+//      descriptor ALONE (no registry net). Curated = trusted: the fallback
+//      net risks surfacing a wrong package (e.g. the npm `pi` package ≠ the
+//      Pi coding agent). If a curated source is temporarily down, the
+//      resilient-error handling reports it in-place (⚠ source fetch failed)
+//      rather than silently giving wrong data — a visible failure is better
+//      than a silent wrong answer.
 //   2. a Go-style module path github.com/owner/repo → github-releases + registry net.
 //   3. otherwise a plain package name → fetch npm metadata for repository.url.
 //      If a GitHub repo is found, prepend github-releases (rich notes) to the
@@ -23,7 +28,8 @@ export function makeResolver(lookupSource, { fetchNpmMetadata } = {}) {
 			{ type: "pypi-registry", name: tech },
 		];
 
-		if (curated) return [curated, ...registryNet];
+		// curated = trusted source, no fallback net (avoids surfacing wrong packages)
+		if (curated) return [curated];
 		if (gh) return [{ type: "github-releases", repo: gh[1] }, ...registryNet];
 
 		// plain package name — try to find a GitHub repo via npm metadata for notes
