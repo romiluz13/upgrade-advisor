@@ -6,7 +6,7 @@ import { lookupSource, loadSourceMap } from "../scripts/lib/source-map.mjs";
 test("lookupSource: curated techs resolve to their descriptor", async () => {
 	assert.deepEqual(await lookupSource("pi"), {
 		type: "github-releases",
-		repo: "earendil-works/pi-coding-agent",
+		repo: "earendil-works/pi",
 	});
 	assert.deepEqual(await lookupSource("mongodb"), {
 		type: "github-releases",

@@ -14,7 +14,7 @@
 
 pi:
   type: github-releases
-  repo: earendil-works/pi-coding-agent
+  repo: earendil-works/pi
 
 mongodb:
   type: github-releases

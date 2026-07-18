@@ -5,16 +5,14 @@ import assert from "node:assert/strict";
 import { makeResolver } from "../scripts/lib/resolver.mjs";
 
 const curated = {
-	pi: { type: "github-releases", repo: "earendil-works/pi-coding-agent" },
+	pi: { type: "github-releases", repo: "earendil-works/pi" },
 };
 const lookup = async (tech) => curated[tech] ?? null;
 
-test("makeResolver: curated tech returns [curated, npm, pypi] — registry net appended", async () => {
+test("makeResolver: curated tech returns [curated] alone — no fallback net (avoids wrong packages)", async () => {
 	const resolve = makeResolver(lookup);
 	assert.deepEqual(await resolve("pi"), [
-		{ type: "github-releases", repo: "earendil-works/pi-coding-agent" },
-		{ type: "npm-registry", name: "pi" },
-		{ type: "pypi-registry", name: "pi" },
+		{ type: "github-releases", repo: "earendil-works/pi" },
 	]);
 });
 
@@ -65,4 +63,16 @@ test("makeResolver: npm metadata fetch throws → graceful fallback to npm/pypi"
 		{ type: "npm-registry", name: "some-pkg" },
 		{ type: "pypi-registry", name: "some-pkg" },
 	]);
+});
+
+test("makeResolver: curated tech does NOT fall through to npm on failure (dogfood regression)", async () => {
+	// regression: pi is curated → github-releases. When that source 403s (rate
+	// limit), the OLD code fell through to the npm `pi` package (v2.0.5, an
+	// unrelated package) and silently gave wrong data. Curated = trusted: no
+	// fallback net. A failure is reported in-place, not masked.
+	const resolve = makeResolver(lookup);
+	const chain = await resolve("pi");
+	assert.equal(chain.length, 1, "curated tech has one descriptor, no fallback net");
+	assert.equal(chain[0].type, "github-releases");
+	assert.ok(!chain.find((d) => d.type === "npm-registry"), "no npm fallback for curated tech");
 });
