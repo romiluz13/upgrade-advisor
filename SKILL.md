@@ -72,6 +72,42 @@ RUN_DIR="$(node "$SKILL_DIR/scripts/collect.mjs" "$PROJECT")"
 #             git -C "$PROJECT" commit -m "chore(upgrade-advisor): weekly report <YYYY-Www>"
 #      lastRun updates ONLY on a successful commit — a failed week retries cleanly
 #      (idempotency: Phase 1 only re-fetches newer-than-lastSeenVersion entries).
+#
+#   7. Print the stdout summary (output contract — ALWAYS, this is the delivery):
+#      After the full pipeline, print this exact format to stdout. This is the
+#      ONLY thing a cron/headless user sees — the report file alone isn't
+#      delivery. Construct it from the judged entries you just created.
+#
+#      When there are HIGH items:
+#        Upgrade Advisor — <YYYY-Www>
+#
+#        Verdict: ACTION NEEDED (<N> HIGH upgrade<N?s>)
+#
+#        HIGH:
+#        - <tech> <version> — <one-line why (from e.why, ≤100 chars)>
+#        - <tech> <version> — <one-line why>
+#
+#        <N> HIGH · <N> MEDIUM · <N> LOW · <N> skipped
+#        Report: <path-to-report.md>
+#
+#      When there are NO HIGH items:
+#        Upgrade Advisor — <YYYY-Www>
+#
+#        Verdict: No action needed this week
+#
+#        0 HIGH · <N> MEDIUM · <N> LOW · <N> skipped
+#        Report: <path-to-report.md>
+#
+#      Rules for the summary:
+#      - The "Verdict" line is the scannable signal — one glance tells you
+#        whether action is needed. Always present.
+#      - HIGH items get title + one-line why (from the e.why you wrote in step 4).
+#        Truncate the why to ~100 chars if longer. Enough to act on without
+#        opening the file.
+#      - MEDIUM/LOW/skipped are counts only. Detail is in the report.
+#      - Report path is always the last line — so you know where to go.
+#      - On a first-run seed (no candidates): "Verdict: Baseline seeded — no
+#        upgrades to review yet. Real deltas appear next week."
 ```
 
 > All seven tickets are wired: the full pipeline runs end-to-end — derive stack, fetch changelog entries, profile usage + git window, judge into tiers, render the report, open GitHub Issues for high-relevance upgrades, bump lastRun, and commit. Trigger setup (ticket 07) documents agent-agnostic headless invocation for Pi, Claude Code, Codex, Cursor Automations, and OpenCode, plus a reusable GitHub Actions workflow. The skill is production-usable today.
@@ -82,7 +118,7 @@ These are non-negotiable. A run that violates a law is a failed run.
 
 1. **No invented metrics.** Every version number, date, upvote count, adoption figure, or engagement number in the report must come from a fetched source. If you don't have the data, you don't write the number. Never estimate.
 2. **Cite or die.** Every changelog entry in the report carries a link to its source. Every "why it matters here" claim traces to a concrete usage profile hit or a git commit. No unsourced assertions.
-3. **The report is the truth.** The committed `reports/<YYYY-Www>.md` is the canonical artifact. The agent's terminal chatter is not.
+3. **The report is the truth.** The committed `reports/<YYYY-Www>.md` is the canonical artifact. The stdout summary (step 7) is the delivery teaser — it must match the report. The agent's other terminal chatter is not.
 4. **A run never fails wholesale.** A single broken source is reported in-place (`⚠ source fetch failed`); other technologies are still advised. Never abort the whole run on a per-tech failure.
 5. **Idempotency.** Re-running a week only re-fetches what's newer than `lastSeenVersion`. Never re-report an entry already shown. `lastRun` updates only on a successful Phase 2 commit.
 6. **No auto-apply.** The skill proposes upgrade plans. It never bumps a manifest, opens an upgrade branch, or runs tests on its own.
