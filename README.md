@@ -1,14 +1,14 @@
 # Upgrade Advisor
 
-Weekly, per-project changelog surveillance → upgrade recommendations that actually understand your code.
+Weekly, per-project changelog surveillance → upgrade recommendations that actually understand your code. **Tracks your dependencies AND your skills.**
 
-[![tests](https://img.shields.io/badge/tests-85%20green-brightgreen)](#)
+[![tests](https://img.shields.io/badge/tests-99%20green-brightgreen)](#)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![status](https://img.shields.io/badge/status-stable-brightgreen)](#)
 
-Surfaces **new** changelog entries for the technologies your project depends on, judges each against how your project *actually uses* that tech and what *you* changed recently, and writes a readable report with a ready-to-execute upgrade plan per relevant item. Opens a GitHub Issue for high-relevance upgrades. Runs on a weekly schedule. No email noise.
+Surfaces **new** changelog entries for the technologies your project depends on AND the AI agent skills you have installed, judges each against how your project *actually uses* that tech and what *you* changed recently, and writes a readable report with a ready-to-execute upgrade plan per relevant item. Opens a GitHub Issue for high-relevance upgrades. Runs on a weekly schedule. No email noise.
 
-**The difference:** this isn't a changelog RSS feed. It reads your code, cites your real files, and judges whether a release matters to *you*.
+**The difference:** this isn't a changelog RSS feed. It reads your code, cites your real files, and judges whether a release matters to *you*. And it's the only tool that tracks your AI agent skills — the 176K-star [`npx skills`](https://github.com/mattpocock/skills) ecosystem — for updates, so you know when a skill you rely on changed.
 
 ---
 
@@ -48,9 +48,27 @@ Two phases: **Collect** (scripted, deterministic, no LLM) feeds **Advise** (agen
 
 ---
 
+## 🧠 Skill surveillance (the thing no one else does)
+
+If you use [`npx skills`](https://github.com/antfu/skills-cli) to install AI agent skills (from [mattpocock/skills](https://github.com/mattpocock/skills), [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills), etc.), Upgrade Advisor reads your `~/skills-lock.json` and tracks the source repos for releases — automatically, no config needed.
+
+**Why this matters:** `npx skills update` is blind. It says "18 updates available" without telling you what changed, whether it's breaking, or whether it affects a skill you actually use. Upgrade Advisor reads the release notes, cross-references the skills you have installed, and judges:
+
+> ### mattpocock/skills
+>
+> - **v1.1.0** (2026-07-08) — grill-with-docs: changed interview flow. tdd: minor fix. [source](https://github.com/mattpocock/skills/releases/tag/v1.1.0)
+>   - **Why it matters here:** You have `grill-with-docs` installed (used for stress-testing plans). Breaking change to its interview flow.
+>   - **Upgrade plan:** `npx skills update grill-with-docs`
+>   - **Breaking / migration:** grill-with-docs interview flow changed — review before updating.
+
+`npx skills update` tells you *that* there's an update. Upgrade Advisor tells you *what changed, whether it's breaking, and whether it affects you*. Turn off with `trackSkills: false` in config.yml.
+
+---
+
 ## ✨ Capability pillars
 
 - 🎯 **Contextual judgment** — cites your real files + commits, correctly downgrades when a release's changed APIs aren't used. Not keyword matching.
+- 🧠 **Skill surveillance** — tracks your AI agent skills (the `npx skills` ecosystem) for updates, not just dependencies. The only tool that does this.
 - 🔌 **Agent-agnostic** — runs in [Pi](https://github.com/earendil-works/pi-coding-agent), Claude Code, Codex, Cursor, and OpenCode. One skill, any harness.
 - 🛡️ **Cite-or-die** — every version, date, and file citation comes from a fetched source. No invented metrics. The committed report is the truth.
 - 🔄 **Idempotent + resilient** — first run seeds the baseline (no history dump); subsequent runs show true deltas. A broken source is reported in-place; other techs still advised. Run never fails wholesale.
@@ -119,10 +137,11 @@ remove:
   - eslint
 ```
 
-**`.upgrade-advisor/config.yml`** — opt in to auto-commit:
+**`.upgrade-advisor/config.yml`** — opt in to auto-commit + control skill tracking:
 
 ```yaml
-autoCommit: true   # default false — the agent commits state.json + the report to your repo
+autoCommit: true     # default false — the agent commits state.json + the report to your repo
+trackSkills: true    # default true — track npx skills source repos (set false to disable)
 ```
 
 **`sources.yaml`** (in the skill) — the curated tech → changelog source map. Add a tech whose canonical changelog isn't GitHub Releases or npm/PyPI. See [`references/source-map.md`](references/source-map.md).
@@ -145,7 +164,7 @@ Other harnesses (Claude Code, Codex, Cursor Automations, OpenCode) and a reusabl
 
 ## Status
 
-**Stable.** 85 tests, all green. Zero dependencies (built-in `node:test`). Battle-tested on a real monorepo (HypeRadar) — 4 real-world bugs found and fixed during testing.
+**Stable.** 99 tests, all green. Zero dependencies (built-in `node:test`). Battle-tested on a real monorepo (HypeRadar) — 4 real-world bugs found and fixed during testing. Dogfooded on Pi itself (v0.80.10) — 2 more bugs found and fixed.
 
 ## License
 
