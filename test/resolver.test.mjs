@@ -83,3 +83,15 @@ test("makeResolver: curated tech does NOT fall through to npm on failure (dogfoo
 		"no npm fallback for curated tech",
 	);
 });
+
+test("makeResolver: bare owner/repo (skills lockfile shorthand) → github-releases only", async () => {
+	// v2: skill source repos from the lockfile are bare owner/repo strings
+	// (e.g. mattpocock/skills). No github.com/ prefix, no @ prefix. Resolve
+	// directly to github-releases, no npm/PyPI net (it's a GitHub repo).
+	const resolve = makeResolver(lookup);
+	const chain = await resolve("mattpocock/skills");
+	assert.equal(chain.length, 1);
+	assert.equal(chain[0].type, "github-releases");
+	assert.equal(chain[0].repo, "mattpocock/skills");
+	assert.ok(!chain.find((d) => d.type === "npm-registry"), "no npm net for bare owner/repo");
+});

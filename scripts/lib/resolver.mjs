@@ -32,6 +32,12 @@ export function makeResolver(lookupSource, { fetchNpmMetadata } = {}) {
 		if (curated) return [curated];
 		if (gh) return [{ type: "github-releases", repo: gh[1] }, ...registryNet];
 
+		// bare owner/repo (no @ prefix, one slash) — GitHub shorthand from the
+		// skills lockfile (e.g. mattpocock/skills). Resolve to github-releases,
+		// no registry net (it's a GitHub repo, not a package name).
+		const bareRepo = tech.match(/^([^/@\s]+)\/([^/@\s]+)$/);
+		if (bareRepo) return [{ type: "github-releases", repo: tech }];
+
 		// plain package name — try to find a GitHub repo via npm metadata for notes
 		if (fetchNpmMetadata) {
 			try {
