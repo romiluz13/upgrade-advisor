@@ -79,7 +79,10 @@ export async function runCollect(projectPath, { resolve, fetchers }) {
 	}
 	stack.sort();
 	await writeFile(join(runDir, "stack.json"), JSON.stringify(stack, null, 2));
-	await writeFile(join(runDir, "skills-installed.json"), JSON.stringify(skillsInstalled, null, 2));
+	await writeFile(
+		join(runDir, "skills-installed.json"),
+		JSON.stringify(skillsInstalled, null, 2),
+	);
 
 	const state = await loadState(projectPath);
 	// detect a seed run: no prior lastSeenVersion for any stack tech.

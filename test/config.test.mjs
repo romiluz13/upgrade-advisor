@@ -15,7 +15,10 @@ test("loadConfig: autoCommit: true → { autoCommit: true }", async () => {
 			join(dir, ".upgrade-advisor", "config.yml"),
 			"autoCommit: true\n",
 		);
-		assert.deepEqual(await loadConfig(dir), { autoCommit: true, trackSkills: true });
+		assert.deepEqual(await loadConfig(dir), {
+			autoCommit: true,
+			trackSkills: true,
+		});
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}
@@ -29,7 +32,10 @@ test("loadConfig: autoCommit: false → { autoCommit: false }", async () => {
 			join(dir, ".upgrade-advisor", "config.yml"),
 			"autoCommit: false\n",
 		);
-		assert.deepEqual(await loadConfig(dir), { autoCommit: false, trackSkills: true });
+		assert.deepEqual(await loadConfig(dir), {
+			autoCommit: false,
+			trackSkills: true,
+		});
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}
@@ -38,7 +44,10 @@ test("loadConfig: autoCommit: false → { autoCommit: false }", async () => {
 test("loadConfig: missing config file → { autoCommit: false } (safe default)", async () => {
 	const dir = await mkdtemp(join(tmpdir(), "ua-cfg-"));
 	try {
-		assert.deepEqual(await loadConfig(dir), { autoCommit: false, trackSkills: true });
+		assert.deepEqual(await loadConfig(dir), {
+			autoCommit: false,
+			trackSkills: true,
+		});
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}
@@ -52,7 +61,10 @@ test("loadConfig: malformed config file → { autoCommit: false } (resilient)", 
 			join(dir, ".upgrade-advisor", "config.yml"),
 			"this is not: valid: yaml: at all\n",
 		);
-		assert.deepEqual(await loadConfig(dir), { autoCommit: false, trackSkills: true });
+		assert.deepEqual(await loadConfig(dir), {
+			autoCommit: false,
+			trackSkills: true,
+		});
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}
@@ -66,7 +78,10 @@ test("loadConfig: trackSkills: false → { trackSkills: false }", async () => {
 			join(dir, ".upgrade-advisor", "config.yml"),
 			"trackSkills: false\n",
 		);
-		assert.deepEqual(await loadConfig(dir), { autoCommit: false, trackSkills: false });
+		assert.deepEqual(await loadConfig(dir), {
+			autoCommit: false,
+			trackSkills: false,
+		});
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}
@@ -80,7 +95,10 @@ test("loadConfig: missing trackSkills key → trackSkills: true (backward compat
 			join(dir, ".upgrade-advisor", "config.yml"),
 			"autoCommit: true\n",
 		);
-		assert.deepEqual(await loadConfig(dir), { autoCommit: true, trackSkills: true });
+		assert.deepEqual(await loadConfig(dir), {
+			autoCommit: true,
+			trackSkills: true,
+		});
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}

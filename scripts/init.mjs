@@ -58,7 +58,9 @@ if (await fileExists(configPath)) {
 	console.log("ℹ config.yml already exists — keeping your edits.");
 } else {
 	await writeFile(configPath, STARTER_CONFIG);
-	console.log("✓ wrote starter config.yml (autoCommit: false, trackSkills: true)");
+	console.log(
+		"✓ wrote starter config.yml (autoCommit: false, trackSkills: true)",
+	);
 }
 
 // Run the first collection (seeds state) — skip if state.json already exists

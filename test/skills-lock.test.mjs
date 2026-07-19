@@ -17,7 +17,9 @@ function fixture(content) {
 }
 
 function cleanup() {
-	try { rmSync(tmp, { recursive: true, force: true }); } catch {}
+	try {
+		rmSync(tmp, { recursive: true, force: true });
+	} catch {}
 }
 
 test("loadSkillsLock: returns { sources: [] } for a missing file", () => {
@@ -42,13 +44,25 @@ test("loadSkillsLock: returns { sources: [] } for empty skills object", () => {
 
 test("loadSkillsLock: groups skills by source — single source", () => {
 	cleanup();
-	const p = fixture(JSON.stringify({
-		version: 1,
-		skills: {
-			"ask-matt": { source: "mattpocock/skills", sourceType: "github", skillPath: "skills/ask-matt/SKILL.md", computedHash: "abc" },
-			"tdd": { source: "mattpocock/skills", sourceType: "github", skillPath: "skills/tdd/SKILL.md", computedHash: "def" },
-		},
-	}));
+	const p = fixture(
+		JSON.stringify({
+			version: 1,
+			skills: {
+				"ask-matt": {
+					source: "mattpocock/skills",
+					sourceType: "github",
+					skillPath: "skills/ask-matt/SKILL.md",
+					computedHash: "abc",
+				},
+				tdd: {
+					source: "mattpocock/skills",
+					sourceType: "github",
+					skillPath: "skills/tdd/SKILL.md",
+					computedHash: "def",
+				},
+			},
+		}),
+	);
 	const r = loadSkillsLock(p);
 	assert.equal(r.sources.length, 1);
 	assert.equal(r.sources[0].source, "mattpocock/skills");
@@ -58,29 +72,51 @@ test("loadSkillsLock: groups skills by source — single source", () => {
 
 test("loadSkillsLock: groups skills by source — multi-source", () => {
 	cleanup();
-	const p = fixture(JSON.stringify({
-		version: 1,
-		skills: {
-			"ask-matt": { source: "mattpocock/skills", sourceType: "github", skillPath: "skills/ask-matt/SKILL.md", computedHash: "abc" },
-			"agent-browser": { source: "vercel-labs/agent-browser", sourceType: "github", skillPath: "skills/agent-browser/SKILL.md", computedHash: "xyz" },
-		},
-	}));
+	const p = fixture(
+		JSON.stringify({
+			version: 1,
+			skills: {
+				"ask-matt": {
+					source: "mattpocock/skills",
+					sourceType: "github",
+					skillPath: "skills/ask-matt/SKILL.md",
+					computedHash: "abc",
+				},
+				"agent-browser": {
+					source: "vercel-labs/agent-browser",
+					sourceType: "github",
+					skillPath: "skills/agent-browser/SKILL.md",
+					computedHash: "xyz",
+				},
+			},
+		}),
+	);
 	const r = loadSkillsLock(p);
 	assert.equal(r.sources.length, 2);
-	const sources = r.sources.map(s => s.source).sort();
+	const sources = r.sources.map((s) => s.source).sort();
 	assert.deepEqual(sources, ["mattpocock/skills", "vercel-labs/agent-browser"]);
 	cleanup();
 });
 
 test("loadSkillsLock: handles a skill with no source field (skipped)", () => {
 	cleanup();
-	const p = fixture(JSON.stringify({
-		version: 1,
-		skills: {
-			"orphan": { sourceType: "github", skillPath: "skills/orphan/SKILL.md", computedHash: "a" },
-			"tdd": { source: "mattpocock/skills", skillPath: "skills/tdd/SKILL.md", computedHash: "b" },
-		},
-	}));
+	const p = fixture(
+		JSON.stringify({
+			version: 1,
+			skills: {
+				orphan: {
+					sourceType: "github",
+					skillPath: "skills/orphan/SKILL.md",
+					computedHash: "a",
+				},
+				tdd: {
+					source: "mattpocock/skills",
+					skillPath: "skills/tdd/SKILL.md",
+					computedHash: "b",
+				},
+			},
+		}),
+	);
 	const r = loadSkillsLock(p);
 	assert.equal(r.sources.length, 1);
 	assert.equal(r.sources[0].source, "mattpocock/skills");

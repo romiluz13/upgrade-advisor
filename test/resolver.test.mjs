@@ -93,5 +93,8 @@ test("makeResolver: bare owner/repo (skills lockfile shorthand) → github-relea
 	assert.equal(chain.length, 1);
 	assert.equal(chain[0].type, "github-releases");
 	assert.equal(chain[0].repo, "mattpocock/skills");
-	assert.ok(!chain.find((d) => d.type === "npm-registry"), "no npm net for bare owner/repo");
+	assert.ok(
+		!chain.find((d) => d.type === "npm-registry"),
+		"no npm net for bare owner/repo",
+	);
 });

@@ -1,12 +1,18 @@
 # Upgrade Advisor
 
+<p align="center">
+  <img src="assets/hero-v2.png" alt="Upgrade Advisor — one release finding the one code surface it fits" width="720" />
+</p>
+
 Weekly, per-project changelog surveillance → upgrade recommendations that actually understand your code. **Tracks your dependencies AND your skills.**
 
 [![tests](https://img.shields.io/badge/tests-99%20green-brightgreen)](#)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![status](https://img.shields.io/badge/status-stable-brightgreen)](#)
 
-Surfaces **new** changelog entries for the technologies your project depends on AND the AI agent skills you have installed, judges each against how your project *actually uses* that tech and what *you* changed recently, and writes a readable report with a ready-to-execute upgrade plan per relevant item. Opens a GitHub Issue for high-relevance upgrades. Runs on a weekly schedule. No email noise.
+The pain: you depend on dozens of libraries — and now AI agent skills too — each shipping releases you never read. `dependabot` opens PRs you blindly merge. `npx skills update` says "18 updates available" with no context. Releases pile up, go stale, and a breaking change slips in mid-session.
+
+Upgrade Advisor surfaces **new** changelog entries for the technologies your project depends on AND the AI agent skills you have installed, judges each against how your project *actually uses* that tech and what *you* changed recently, and writes a readable report with a ready-to-execute upgrade plan per relevant item. Opens a GitHub Issue for high-relevance upgrades. Runs on a weekly schedule. No email noise.
 
 **The difference:** this isn't a changelog RSS feed. It reads your code, cites your real files, and judges whether a release matters to *you*. And it's the only tool that tracks your AI agent skills — the 176K-star [`npx skills`](https://github.com/mattpocock/skills) ecosystem — for updates, so you know when a skill you rely on changed.
 
@@ -31,20 +37,35 @@ That's **senior-engineer judgment**, not keyword matching. The agent read the re
 
 ```mermaid
 flowchart TD
-    A[collect.mjs] --> B[derive stack<br/>manifests + overrides]
+    A[collect.mjs] --> B[derive stack<br/>6 manifest types + overrides + monorepo]
+    A --> S[read skills-lock.json<br/>npx skills source repos]
     A --> C[fetch new changelog<br/>GitHub Releases / npm / PyPI]
     A --> D[profile usage<br/>grep your code for each tech]
     A --> E[read git log<br/>since last run]
     B --> F[agent judges<br/>each candidate → high/med/low/skipped]
+    S --> F
     C --> F
     D --> F
     E --> F
     F --> G[report.mjs<br/>renders tiered markdown report]
     G --> H[open-issues.mjs<br/>one GitHub Issue per high-relevance upgrade]
-    G --> I[bump-last-run<br/>update state — idempotent]
+    G --> I[stdout summary<br/>Verdict: ACTION NEEDED / No action]
+    G --> J[bump-last-run<br/>update state — idempotent]
 ```
 
-Two phases: **Collect** (scripted, deterministic, no LLM) feeds **Advise** (agent-driven judgment). The scripts do the reproducible work; the agent does the relevance judgment that requires understanding your code.
+Two phases: **Collect** (scripted, deterministic, no LLM) feeds **Advise** (agent-driven judgment). The scripts do the reproducible work; the agent does the relevance judgment that requires understanding your code. The stdout summary prints the verdict to your cron log — one glance tells you whether action is needed:
+
+```
+Upgrade Advisor — 2026-W29
+
+Verdict: ACTION NEEDED (1 HIGH upgrade)
+
+HIGH:
+- pi v0.80.10 — Kimi thinking hits in docs/providers.md
+
+1 HIGH · 0 MEDIUM · 5 LOW · 4 skipped
+Report: .upgrade-advisor/reports/2026-W29.md
+```
 
 ---
 
@@ -72,6 +93,8 @@ If you use [`npx skills`](https://github.com/antfu/skills-cli) to install AI age
 - 🔌 **Agent-agnostic** — runs in [Pi](https://github.com/earendil-works/pi-coding-agent), Claude Code, Codex, Cursor, and OpenCode. One skill, any harness.
 - 🛡️ **Cite-or-die** — every version, date, and file citation comes from a fetched source. No invented metrics. The committed report is the truth.
 - 🔄 **Idempotent + resilient** — first run seeds the baseline (no history dump); subsequent runs show true deltas. A broken source is reported in-place; other techs still advised. Run never fails wholesale.
+
+**Supported manifests:** `package.json` (npm), `requirements.txt` + `pyproject.toml` (Python), `go.mod` (Go), `Cargo.toml` (Rust), `Gemfile` (Ruby). Monorepo-aware — recursively discovers manifests across subprojects, one combined report. Skills via `~/skills-lock.json` (the `npx skills` CLI).
 
 ---
 
