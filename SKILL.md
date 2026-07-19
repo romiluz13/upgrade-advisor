@@ -52,6 +52,21 @@ RUN_DIR="$(node "$SKILL_DIR/scripts/collect.mjs" "$PROJECT")"
 #        ]
 #      Every field that came from a source keeps its source. Never invent
 #      versions, dates, or why-reasons (Output Law 1 + 2).
+#
+#      SKILL UPDATES (v2): if a candidate's tech is a skill source repo
+#      (owner/repo format, e.g. mattpocock/skills — from the skills lockfile),
+#      cross-reference $RUN_DIR/skills-installed.json to see which skills you
+#      have installed from that source. The release notes typically name which
+#      skills changed (mattpocock uses changesets). Judge relevance by:
+#        - Did the release touch a skill you have installed? (check notes vs
+#          skills-installed.json)
+#        - Is the change breaking for that skill's workflow?
+#        - The "why" cites: "You have <skill> installed. <nature of change>."
+#      The upgrade plan format for skills is different from dependencies:
+#        upgradePlan.manifestLine = "npx skills update <skill-name>"
+#      (not a package.json line — skills aren't in package.json). If the
+#      release touches multiple installed skills, list the most impactful one;
+#      the full list is in the release notes.
 #      Example write:
 #        cat > "$RUN_DIR/judged-entries.json" <<'EOF'
 #        [ ... ]
