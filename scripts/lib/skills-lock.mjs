@@ -57,6 +57,9 @@ export function loadSkillsLock(lockfilePath) {
 	}
 
 	return {
-		sources: [...bySource.entries()].map(([source, skills]) => ({ source, skills })),
+		sources: [...bySource.entries()].map(([source, skills]) => ({
+			source,
+			skills,
+		})),
 	};
 }
