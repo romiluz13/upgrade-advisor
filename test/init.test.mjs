@@ -42,6 +42,7 @@ test("init: creates .upgrade-advisor/ + overrides.yml + config.yml + seeds state
 			"utf8",
 		);
 		assert.match(config, /autoCommit:\s*false/);
+		assert.match(config, /trackSkills:\s*true/);
 
 		// state.json seeded (runCollect ran)
 		const state = JSON.parse(
