@@ -72,7 +72,14 @@ test("makeResolver: curated tech does NOT fall through to npm on failure (dogfoo
 	// fallback net. A failure is reported in-place, not masked.
 	const resolve = makeResolver(lookup);
 	const chain = await resolve("pi");
-	assert.equal(chain.length, 1, "curated tech has one descriptor, no fallback net");
+	assert.equal(
+		chain.length,
+		1,
+		"curated tech has one descriptor, no fallback net",
+	);
 	assert.equal(chain[0].type, "github-releases");
-	assert.ok(!chain.find((d) => d.type === "npm-registry"), "no npm fallback for curated tech");
+	assert.ok(
+		!chain.find((d) => d.type === "npm-registry"),
+		"no npm fallback for curated tech",
+	);
 });
