@@ -248,3 +248,37 @@ test("renderReport: long raw changelog notes are truncated to a summary, not pas
 		await rm(dir, { recursive: true, force: true });
 	}
 });
+
+test("renderReport: skill entry (tech: owner/repo, plan: npx skills update) renders in High section", async () => {
+	const entries = [
+		{
+			tech: "mattpocock/skills",
+			version: "v1.1.0",
+			date: "2026-07-08",
+			notes: "grill-with-docs: changed interview flow. tdd: minor fix.",
+			url: "https://github.com/mattpocock/skills/releases/tag/v1.1.0",
+			tier: "high",
+			why: "You have grill-with-docs installed (used for stress-testing plans). Breaking change to its interview flow.",
+			upgradePlan: {
+				from: "v1.0.0",
+				to: "v1.1.0",
+				manifestLine: "npx skills update grill-with-docs",
+				breaking: "grill-with-docs interview flow changed",
+			},
+		},
+	];
+	const dir = await mkdtemp(join(tmpdir(), "ua-report-skill-"));
+	try {
+		const path = await renderReport(dir, entries, {});
+		const body = await readFile(path, "utf8");
+		assert.match(body, /## High relevance/);
+		assert.match(body, /mattpocock\/skills/);
+		assert.match(body, /v1\.1\.0/);
+		// the upgrade plan uses npx skills update, not a package.json line
+		assert.match(body, /npx skills update grill-with-docs/);
+		// the why cites the installed skill
+		assert.match(body, /grill-with-docs installed/);
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
