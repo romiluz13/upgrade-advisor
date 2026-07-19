@@ -26,6 +26,9 @@ import { fetchGithubReleases } from "./fetchers/github-releases.mjs";
 import { fetchNpmRegistry } from "./fetchers/npm-registry.mjs";
 import { fetchPypiRegistry } from "./fetchers/pypi-registry.mjs";
 import { usageProfile } from "./usage-profile.mjs";
+import { loadSkillsLock } from "./skills-lock.mjs";
+import { loadConfig } from "./config.mjs";
+import { homedir } from "node:os";
 
 const SKILL_DIR = dirname(fileURLToPath(import.meta.url));
 const GIT_SCRIPT = join(SKILL_DIR, "..", "git-since-last-run.sh");
@@ -56,7 +59,27 @@ export async function runCollect(projectPath, { resolve, fetchers }) {
 	await mkdir(runDir, { recursive: true });
 
 	const stack = await resolveStack(projectPath);
+
+	// v2: skill surveillance — append skill source repos from the npx skills
+	// lockfile. Source repos become pseudo-techs (github-releases). The lockfile
+	// path: project-local .upgrade-advisor/skills-lock.json if present (tests),
+	// else ~/skills-lock.json (the npx skills CLI global manifest).
+	const config = await loadConfig(projectPath);
+	const skillsInstalled = {};
+	if (config.trackSkills) {
+		const lockPath = join(projectPath, ".upgrade-advisor", "skills-lock.json");
+		let lock = loadSkillsLock(lockPath);
+		if (lock.sources.length === 0) {
+			lock = loadSkillsLock(join(homedir(), "skills-lock.json"));
+		}
+		for (const s of lock.sources) {
+			if (!stack.includes(s.source)) stack.push(s.source);
+			skillsInstalled[s.source] = s.skills;
+		}
+	}
+	stack.sort();
 	await writeFile(join(runDir, "stack.json"), JSON.stringify(stack, null, 2));
+	await writeFile(join(runDir, "skills-installed.json"), JSON.stringify(skillsInstalled, null, 2));
 
 	const state = await loadState(projectPath);
 	// detect a seed run: no prior lastSeenVersion for any stack tech.

@@ -62,6 +62,10 @@ test("collect: writes stack.json + candidates + state, with injected fake fetche
 		// pre-seed state so this is a delta run (not a first-run seed)
 		await mkdir(join(project, ".upgrade-advisor"), { recursive: true });
 		await writeFile(
+			join(project, ".upgrade-advisor", "config.yml"),
+			"trackSkills: false\n", // isolate manifest derivation (no global lockfile)
+		);
+		await writeFile(
 			join(project, ".upgrade-advisor", "state.json"),
 			JSON.stringify({
 				lastRun: "2026-07-01T00:00:00.000Z",
